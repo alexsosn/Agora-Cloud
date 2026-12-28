@@ -22,7 +22,7 @@ def _load(corpus):
         subprocess.run(["git", "clone", "--depth", "1", spec["repository"], str(root)], check=True, timeout=180)
     revision = subprocess.check_output(["git", "-C", str(root), "rev-parse", "HEAD"], text=True).strip()
     tf = Fabric(locations=str(root / "tf" / spec["version"]), silent="deep")
-    api = tf.load("word lemma upos", silent="deep")
+    api = tf.loadAll(silent="deep")
     if not api:
         raise RuntimeError("TF load failed")
     return api, revision
@@ -65,3 +65,42 @@ def frequency(corpus, lemma):
         if a.F.lemma.v(n) == lemma:
             counts[book] += 1
     return {"source": provenance(corpus, rev), "lemma": lemma, "total": sum(counts.values()), "books": [{"book": b, "count": counts[b], "tokens": t, "per_1000": round(1000*counts[b]/t, 4)} for b,t in totals.items()]}
+
+def search_tokens(corpus, lemma="", word="", upos="", feature="", value="", limit=30, offset=0):
+    """Bounded exact-match conjunction over word-level features."""
+    a, rev = load(corpus)
+    filters = {k:v for k,v in {"lemma":lemma,"word":word,"upos":upos}.items() if v}
+    if feature:
+        if feature in filters or feature not in a.Fall() or feature == "otype":
+            raise ValueError("Invalid or duplicate feature")
+        if not value:
+            raise ValueError("A feature value is required")
+        filters[feature] = value
+    if not filters:
+        raise ValueError("At least one filter is required")
+    limit, offset = min(100,max(1,int(limit))), max(0,int(offset))
+    matches = []
+    total = 0
+    for n in a.F.otype.s("word"):
+        if all(str(a.Fs(k).v(n)) == v for k,v in filters.items()):
+            if offset <= total < offset+limit:
+                matches.append({"node":n,"reference":list(a.T.sectionFromNode(n)), "word":a.F.word.v(n),"lemma":a.F.lemma.v(n),"upos":a.F.upos.v(n)})
+            total += 1
+    return {"source":provenance(corpus,rev),"filters":filters,"total":total,"offset":offset,"hits":matches}
+
+def collocations(corpus, lemma, window=3, limit=30):
+    """Count neighboring lemmas within the same verse, excluding the focal token."""
+    a, rev = load(corpus)
+    window, limit = min(10,max(1,int(window))), min(100,max(1,int(limit)))
+    counts = Counter()
+    hits = [n for n in a.F.lemma.s(lemma) if a.F.otype.v(n)=="word"]
+    for n in hits:
+        verse = a.T.nodeFromSection(a.T.sectionFromNode(n))
+        if not verse:
+            continue
+        words = a.L.d(verse,otype="word")
+        i = words.index(n)
+        for w in words[max(0,i-window):i]+words[i+1:i+window+1]:
+            if a.F.lemma.v(w):
+                counts[a.F.lemma.v(w)] += 1
+    return {"source":provenance(corpus,rev),"lemma":lemma,"window":window,"anchors":len(hits),"collocations":[{"lemma":l,"count":c} for l,c in sorted(counts.items(),key=lambda x:(-x[1],x[0]))[:limit]]}
