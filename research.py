@@ -97,6 +97,8 @@ async def connect(service):
         args = ["run","--locked","--project",path]
         if service=="context":
             args += ["--python","3.13","agora-context-fabric-mcp","--plugin-root",path]
+            if os.environ.get("AGORA_DATA_ROOT"):
+                args += ["--cache-dir", str(Path(os.environ["AGORA_DATA_ROOT"]) / "context-fabric")]
         else:
             args += ["agora-sedra-mcp"]
         cmd = "uv"
