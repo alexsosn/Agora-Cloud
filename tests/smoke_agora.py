@@ -8,15 +8,12 @@ from starlette.applications import Starlette
 from starlette.routing import Mount
 from mcp import ClientSession
 from mcp.client.streamable_http import streamablehttp_client
-from agora_bridge import manager
+from agora_bridge import bridge_lifespan, endpoint
 
 @asynccontextmanager
 async def lifespan(app):
-    async with manager.run():
+    async with bridge_lifespan():
         yield
-
-async def endpoint(scope, receive, send):
-    await manager.handle_request(scope, receive, send)
 
 async def main():
     app = Starlette(routes=[Mount("/mcp", app=endpoint)], lifespan=lifespan)
