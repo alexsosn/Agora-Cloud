@@ -35,3 +35,22 @@ Only surviving UD material can match. Verse boundaries and fragments can affect 
 
 For local CPU testing install a supported CPU torch wheel first, then
 `pip install -r requirements.txt pytest` and `python -m pytest -q`.
+
+## Private Agora gateway
+
+The public Streamable HTTP endpoint at /agora/cal/mcp/ exposes only cal_lexicon_lookup.
+The owner-only Site authenticates by signing short-lived, single-use credentials with Ed25519.
+Only the public key is pinned for the AlexWalhai/TF-MCP Space. The private key stays in Sites secrets.
+A separate AGORA_ACCESS_TOKEN environment variable is supported for local deployments.
+Keep CAL_API_KEY only in Space secrets. Missing keys disable the three CAL API operations.
+
+* tf_features lists pinned repositories and inspects native features. tf_search executes
+  Text-Fabric templates in a bounded subprocess, e.g. corpus=cuc, template="word g_cons=bʿl".
+  Results include revision, license, reference, node IDs and a limited text preview.
+* agora_tools lists services, tool names, then the native schema for a chosen service/tool.
+  agora_call accepts service, tool and arguments. Only the reviewed tools in agora/tools.json
+  are eligible. Context-Fabric load_corpus accepts only resource_id from the hosted subset.
+  For pending results repeat the exact request, retaining all arguments. Jobs and loaded
+  sessions are ephemeral. Warm-up may take several minutes.
+* This service is for personal noncommercial research. Observe corpus-specific citation
+  and license conditions. No arbitrary server URLs, repository installation or shell tools.

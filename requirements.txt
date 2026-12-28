@@ -6,3 +6,4 @@ uvicorn
 huggingface_hub<1
 spaces==0.52.1
 torch>=2.8,<=2.13.0
+cryptography>=43

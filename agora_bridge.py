@@ -2,6 +2,11 @@
 import asyncio
 import contextvars
 import hmac
+import base64
+import time
+from cryptography.hazmat.primitives.serialization import load_pem_public_key
+from cryptography.exceptions import InvalidSignature
+import research
 import json
 import os
 from contextlib import asynccontextmanager
@@ -25,10 +30,51 @@ _tools = []
 _lock = asyncio.Lock()
 _pending = 0
 
+# Public verification key for short-lived signatures from the owner Site.
+SITE_PUBLIC_KEY = load_pem_public_key(b"""-----BEGIN PUBLIC KEY-----
+MCowBQYDK2VwAyEAv/IIBlfEDDSzg1IBxyNqbA0X96bUm/LB/fFxE/+5fUY=
+-----END PUBLIC KEY-----
+""")
+seen = {}
+
+
+def verify_signature(token):
+    try:
+        version, stamp, nonce, signature = token.split(b".")
+        now = int(time.time())
+        if version != b"agora-v1" or abs(now-int(stamp)) > 60 or len(nonce)!=36:
+            return False
+        SITE_PUBLIC_KEY.verify(base64.b64decode(signature, validate=True),
+                               b"alexwalhai-tf-mcp.hf.space/" + token.rsplit(b".",1)[0])
+        for old in [k for k, expires in seen.items() if expires < now]:
+            del seen[old]
+        if nonce in seen:
+            return False
+        seen[nonce] = int(stamp) + 60
+        return True
+    except (ValueError, InvalidSignature):
+        return False
+
+
+def hosted():
+    return os.environ.get("SPACE_ID", "").lower() == "alexwalhai/tf-mcp"
+
+
+def gateway(headers):
+    header = dict(headers).get(b"authorization", b"")
+    if not header.startswith(b"Bearer "):
+        return False
+    token = header[7:]
+    if hosted() and verify_signature(token):
+        return True
+    expected = os.environ.get("AGORA_ACCESS_TOKEN", "")
+    return bool(expected and hmac.compare_digest(token, expected.encode()))
+
+
 def upstream_env():
     env = {k: os.environ[k] for k in ("PATH", "HOME", "LANG", "SSL_CERT_FILE", "SSL_CERT_DIR") if k in os.environ}
     # Enable keyed access only when a separate gateway credential is configured.
-    if os.environ.get("AGORA_ACCESS_TOKEN") and os.environ.get("CAL_API_KEY"):
+    if (hosted() or os.environ.get("AGORA_ACCESS_TOKEN")) and os.environ.get("CAL_API_KEY"):
         env["CAL_API_KEY"] = os.environ["CAL_API_KEY"]
     return env
 
@@ -45,9 +91,7 @@ def permitted(tools, private=False):
     return [tool for tool in tools if tool.name in allow]
 
 def is_authorized(headers):
-    expected = os.environ.get("AGORA_ACCESS_TOKEN", "")
-    supplied = dict(headers).get(b"authorization", b"")
-    return bool(expected and os.environ.get("CAL_API_KEY") and hmac.compare_digest(supplied, b"Bearer " + expected.encode()))
+    return bool(os.environ.get("CAL_API_KEY") and gateway(headers))
 
 def error(message):
     return CallToolResult(isError=True, content=[TextContent(type="text", text=message)])
@@ -56,12 +100,27 @@ server = Server("agora-cal")
 
 @server.list_tools()
 async def list_tools():
-    return permitted(_tools, authorized.get())
+    if not authorized.get():
+        return permitted(_tools)
+    return permitted(_tools, bool(os.environ.get("CAL_API_KEY"))) + research.PRIVATE
 
 @server.call_tool()
 async def call_tool(name, arguments):
     global _pending
-    if name not in {t.name for t in permitted(_tools, authorized.get())}:
+    if not isinstance(arguments, dict) or len(json.dumps(arguments, ensure_ascii=False)) > 12000:
+        return error("Invalid or excessive arguments")
+    if authorized.get() and name in research.NAMES:
+        return await research.dispatch(name, arguments, cal_call, _tools)
+    if name not in ALLOW and not (authorized.get() and name in KEYED):
+        return error("Tool not allowed")
+    return await cal_call(name,arguments)
+
+
+async def cal_call(name, arguments):
+    global _pending
+    if name in KEYED and not os.environ.get("CAL_API_KEY"):
+        return error("CAL_API_KEY missing on the Space")
+    if name not in research.ALLOW["cal"] or name not in {t.name for t in _tools}:
         return error("Tool not allowed")
     if not isinstance(arguments, dict) or len(json.dumps(arguments)) > 2000:
         return error("Invalid or excessive arguments")
@@ -93,7 +152,7 @@ async def bridge_lifespan():
             _tools = []
 
 async def endpoint(scope, receive, send):
-    token = authorized.set(is_authorized(scope.get("headers", [])))
+    token = authorized.set(gateway(scope.get("headers", [])))
     try:
         await manager.handle_request(scope, receive, send)
     finally:

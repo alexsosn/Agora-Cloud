@@ -37,7 +37,7 @@ jobs:
               repo_id="AlexWalhai/TF-MCP",
               repo_type="space",
               folder_path=".",
-              allow_patterns=["README.md", "app.py", "engine.py", "requirements.txt", "agora_bridge.py", "agora/cal-constraints.txt"],
+              allow_patterns=["README.md", "app.py", "engine.py", "requirements.txt", "agora_bridge.py", "research.py", "tf_query.py", "agora/tools.json", "agora/cal-constraints.txt"],
               commit_message="Deploy TF-MCP from GitHub",
           )
           PY
