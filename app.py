@@ -41,7 +41,7 @@ with gr.Blocks() as demo:
     gr.Interface(morphological_search, [gr.Textbox(), gr.Textbox(), gr.Textbox(), gr.Textbox(), gr.Textbox(), gr.Textbox(value="gothic"), gr.Number(value=30, precision=0), gr.Number(value=0, precision=0)], gr.Textbox(), api_name="morphological_search")
     gr.Interface(lemma_collocations, [gr.Textbox(value="frijon"), gr.Textbox(value="gothic"), gr.Number(value=3, precision=0), gr.Number(value=30, precision=0)], gr.Textbox(), api_name="lemma_collocations")
 
-if __name__ == "__main__":
+def create_app():
     from contextlib import asynccontextmanager
     import os
     from fastapi import FastAPI
@@ -58,4 +58,8 @@ if __name__ == "__main__":
     os.environ["GRADIO_MCP_SERVER"] = "true"
     demo.queue(default_concurrency_limit=1)
     app = gr.mount_gradio_app(app, demo, path="/", mcp_server=True)
-    uvicorn.run(app, host="0.0.0.0", port=7860)
+    return app
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(create_app(), host="0.0.0.0", port=7860)
