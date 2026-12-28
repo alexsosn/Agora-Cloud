@@ -42,4 +42,20 @@ with gr.Blocks() as demo:
     gr.Interface(lemma_collocations, [gr.Textbox(value="frijon"), gr.Textbox(value="gothic"), gr.Number(value=3, precision=0), gr.Number(value=30, precision=0)], gr.Textbox(), api_name="lemma_collocations")
 
 if __name__ == "__main__":
-    demo.queue(default_concurrency_limit=1).launch(mcp_server=True, server_name="0.0.0.0")
+    from contextlib import asynccontextmanager
+    import os
+    from fastapi import FastAPI
+    import uvicorn
+    from agora_bridge import bridge_lifespan, endpoint
+
+    @asynccontextmanager
+    async def lifespan(app):
+        async with bridge_lifespan():
+            yield
+
+    app = FastAPI(lifespan=lifespan)
+    app.mount("/agora/cal/mcp", endpoint)
+    os.environ["GRADIO_MCP_SERVER"] = "true"
+    demo.queue(default_concurrency_limit=1)
+    app = gr.mount_gradio_app(app, demo, path="/", mcp_server=True)
+    uvicorn.run(app, host="0.0.0.0", port=7860)
