@@ -136,7 +136,10 @@ def latent_vectors(matrix, device):
     """Randomized truncated SVD with a fixed seed, projected onto the learned axes."""
     import torch
     with torch.inference_mode(), torch.random.fork_rng(devices=[0] if device == "cuda" else []):
-        torch.manual_seed(42)
+        if device == "cuda":
+            torch.cuda.manual_seed(42)
+        else:
+            torch.random.default_generator.manual_seed(42)
         x = torch.as_tensor(matrix, device=device)
         _, _, axes = torch.svd_lowrank(x, q=144, niter=4)
         return torch.nn.functional.normalize(x @ axes[:, :128], dim=1).cpu().numpy()
@@ -160,7 +163,7 @@ def similar(corpus, book, chapter, verse, limit, mode, project):
     latent = None
     scores = lexical
     if mode != "lexical":
-        z = project(corpus, revision)
+        z, result["projection_device"] = project(corpus, revision)
         latent = z @ z[i]
         scores = latent if mode == "latent" else .65 * lexical + .35 * latent
         result["method"] = ("LSA-128 cosine" if mode == "latent" else

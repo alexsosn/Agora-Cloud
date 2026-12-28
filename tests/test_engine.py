@@ -21,7 +21,7 @@ def test_morphology_and_collocations():
 def test_parallels():
     from engine import similar, verse_index, latent_vectors
     def project(corpus, revision):
-        return latent_vectors(verse_index(corpus)[-1], "cpu")
+        return latent_vectors(verse_index(corpus)[-1], "cpu"), "cpu"
     result = similar("gothic", "MARK", 1, 3, 5, "hybrid", project)
     assert result["source"]["revision"]
     assert result["hits"][0]["reference"] == ["LUKE", 3, 4]
@@ -29,3 +29,18 @@ def test_parallels():
     assert all(hit["reference"] != result["reference"] for hit in result["hits"])
     assert similar("gothic", "MARK", 1, 3, 1, "lexical", None)["hits"][0]["latent"] is None
     assert not similar("gothic", "MARK", 999, 3, 1, "hybrid", None)["found"]
+
+
+def test_gpu_unavailable(monkeypatch):
+    import app
+    import json
+    def unavailable(matrix):
+        raise app.gr.Error("ZeroGPU quota exceeded")
+    monkeypatch.setattr(app, "project_on_device", unavailable)
+    app.projection.cache_clear()
+    try:
+        result = json.loads(app.similar_passages("MARK", 1, 3))
+        assert result["projection_device"] == "cpu_fallback"
+        assert result["hits"][0]["reference"] == ["LUKE", 3, 4]
+    finally:
+        app.projection.cache_clear()

@@ -27,7 +27,7 @@ Only surviving UD material can match. Verse boundaries and fragments can affect 
 * latent uses cosine after projection onto 128 latent semantic axes inferred
   from that same matrix by randomized SVD (seed 42, q=144, four iterations).
   The first projection uses ZeroGPU when hosted and is cached per process and
-  corpus revision. Local installations can run it on CPU.
+  corpus revision. If GPU allocation fails, the same projection is computed on CPU. The projection_device field records cuda, cpu or cpu_fallback.
 * hybrid uses 65% lexical and 35% latent score. These are exploratory weights.
   Shared lemmas are sorted by lexical contribution. The latent component can
   retrieve verses without shared lemmas. A high score is not evidence by

@@ -36,12 +36,19 @@ def lemma_collocations(lemma: str, corpus: str = "gothic", window: int = 3, limi
 @spaces.GPU(duration=20)
 def project_on_device(matrix):
     import torch
-    return latent_vectors(matrix, "cuda" if torch.cuda.is_available() else "cpu")
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    return latent_vectors(matrix, device), device
 
 
 @lru_cache(maxsize=1)
 def projection(corpus, revision):
-    return project_on_device(verse_index(corpus)[-1])
+    from spaces.zero import ZeroGPUClientError
+    matrix = verse_index(corpus)[-1]
+    try:
+        return project_on_device(matrix)
+    except (ZeroGPUClientError, gr.Error):
+        # No GPU retry. This corpus fits in CPU memory.
+        return latent_vectors(matrix, "cpu"), "cpu_fallback"
 
 
 def similar_passages(book: str, chapter: int, verse: int, corpus: str = "gothic",
