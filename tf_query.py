@@ -29,9 +29,13 @@ def source(corpus):
 
 def acquire(corpus):
     spec = source(corpus)
-    cache = Path.home() / ".cache" / "agora-private-tf"
+    data_root = os.environ.get("AGORA_DATA_ROOT")
+    cache = (Path(data_root) / "native-tf" if data_root else
+             Path.home() / ".cache" / "agora-private-tf")
     cache.mkdir(parents=True, exist_ok=True)
     root = cache / spec["revision"]
+    if root.exists() and not (root / "otype.tf").is_file():
+        raise RuntimeError("Incomplete corpus cache; inspect storage before retrying")
     if not root.exists():
         with tempfile.TemporaryDirectory(dir=cache) as tmp:
             def git(*args):
