@@ -1,8 +1,8 @@
-gradio==5.49.1
+gradio[mcp,oauth]==6.12.0
 text-fabric>=12,<14
-mcp>=1.17,<2
+mcp>=1.21,<2
 uv
 uvicorn
 huggingface_hub<1
-spaces
-torch>=2.8,<2.14
+spaces==0.52.1
+torch>=2.8,<=2.13.0
