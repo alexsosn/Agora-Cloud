@@ -40,3 +40,22 @@ jobs:
               commit_message="Deploy TF-MCP from GitHub",
           )
           PY
+      - name: Verify live MCP endpoint
+        run: |
+          python - <<'PY'
+          import time, urllib.request, json
+          base = "https://alexwalhai-tf-mcp.hf.space"
+          for attempt in range(30):
+              try:
+                  with urllib.request.urlopen(base + "/gradio_api/mcp/schema", timeout=15) as response:
+                      data = json.load(response)
+                  raw = json.dumps(data)
+                  assert "morphological_search" in raw and "lemma_collocations" in raw
+                  print("Live MCP schema exposes new research tools")
+                  break
+              except Exception as exc:
+                  print(type(exc).__name__, str(exc)[:200], flush=True)
+                  time.sleep(20)
+          else:
+              raise SystemExit("Live MCP schema verification failed")
+          PY
