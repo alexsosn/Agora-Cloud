@@ -58,21 +58,7 @@ def similar_passages(book: str, chapter: int, verse: int, corpus: str = "gothic"
 
 
 with gr.Blocks() as demo:
-    gr.Markdown("# Agora Cloud\nRead-only corpus research. Gothic UD data: CC BY-NC-SA 3.0.")
-    gr.Interface(list_corpora, [], gr.Textbox(), api_name="list_corpora")
-    gr.Interface(describe_features, [gr.Textbox(value="gothic")], gr.Textbox(), api_name="describe_features")
-    gr.Interface(get_passage, [gr.Textbox(value="JOHN"), gr.Number(value=16, precision=0), gr.Number(value=27, precision=0), gr.Textbox(value="gothic")], gr.Textbox(), api_name="get_passage")
-    gr.Interface(search_lemma, [gr.Textbox(value="frijon"), gr.Textbox(value="gothic"), gr.Number(value=30, precision=0), gr.Number(value=0, precision=0)], gr.Textbox(), api_name="search_lemma")
-    gr.Interface(lemma_frequency, [gr.Textbox(value="frijon"), gr.Textbox(value="gothic")], gr.Textbox(), api_name="lemma_frequency")
-
-    gr.Interface(morphological_search, [gr.Textbox(), gr.Textbox(), gr.Textbox(), gr.Textbox(), gr.Textbox(), gr.Textbox(value="gothic"), gr.Number(value=30, precision=0), gr.Number(value=0, precision=0)], gr.Textbox(), api_name="morphological_search")
-    gr.Interface(lemma_collocations, [gr.Textbox(value="frijon"), gr.Textbox(value="gothic"), gr.Number(value=3, precision=0), gr.Number(value=30, precision=0)], gr.Textbox(), api_name="lemma_collocations")
-
-    gr.Interface(similar_passages, [
-        gr.Textbox(value="MARK"), gr.Number(value=1, precision=0), gr.Number(value=3, precision=0),
-        gr.Textbox(value="gothic"), gr.Number(value=10, precision=0),
-        gr.Dropdown(["hybrid", "lexical", "latent"], value="hybrid")
-    ], gr.Textbox(), api_name="similar_passages")
+    gr.Markdown("# Agora Cloud\nPrivate research gateway. [Run your own server](https://github.com/alexsosn/Agora-Cloud).")
 
 
 def create_app():
@@ -89,9 +75,9 @@ def create_app():
 
     app = FastAPI(lifespan=lifespan)
     app.mount("/agora/cal/mcp", endpoint)
-    os.environ["GRADIO_MCP_SERVER"] = "true"
+    os.environ["GRADIO_MCP_SERVER"] = "false"
     demo.queue(default_concurrency_limit=1)
-    app = gr.mount_gradio_app(app, demo, path="/", mcp_server=True)
+    app = gr.mount_gradio_app(app, demo, path="/", mcp_server=False)
     return app
 
 if __name__ == "__main__":
