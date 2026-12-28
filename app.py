@@ -58,7 +58,7 @@ def similar_passages(book: str, chapter: int, verse: int, corpus: str = "gothic"
 
 
 with gr.Blocks() as demo:
-    gr.Markdown("# TF-MCP\nRead-only corpus research. Gothic UD data: CC BY-NC-SA 3.0.")
+    gr.Markdown("# Agora Cloud\nRead-only corpus research. Gothic UD data: CC BY-NC-SA 3.0.")
     gr.Interface(list_corpora, [], gr.Textbox(), api_name="list_corpora")
     gr.Interface(describe_features, [gr.Textbox(value="gothic")], gr.Textbox(), api_name="describe_features")
     gr.Interface(get_passage, [gr.Textbox(value="JOHN"), gr.Number(value=16, precision=0), gr.Number(value=27, precision=0), gr.Textbox(value="gothic")], gr.Textbox(), api_name="get_passage")

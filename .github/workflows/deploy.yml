@@ -41,21 +41,40 @@ jobs:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: |
           python - <<'PY'
-          import os
+          import json, os, re, urllib.request
+          from pathlib import Path
           from huggingface_hub import HfApi
+
+          # Resolve the reference Space by immutable Hub ID, independently of
+          # the GitHub project name. Never select a different Space by position.
+          hub = "https://huggingface.co/api/spaces"
+          with urllib.request.urlopen(hub + "?author=AlexWalhai&limit=1000", timeout=30) as response:
+              entries = json.load(response)
+          space, = [s for s in entries if s["_id"] == "6b32564b51964d9b3cf2e3a2"]
+          repo = space["id"]
+          if not re.fullmatch(r"AlexWalhai/[a-zA-Z0-9_.-]+", repo):
+              raise ValueError("Unexpected Space owner or name")
+          with urllib.request.urlopen(hub + "/" + repo, timeout=30) as response:
+              info = json.load(response)
+          base = info["host"]
+          if info["_id"] != space["_id"] or not re.fullmatch(r"https://[a-z0-9-]+\.hf\.space", base):
+              raise ValueError("Unexpected Space identity or host")
+          with open(os.environ["GITHUB_ENV"], "a") as env:
+              print("SPACE_URL=" + base, file=env)
+          Path("agora/reference-space.txt").write_text(repo + "\n")
           HfApi(token=os.environ["HF_TOKEN"]).upload_folder(
-              repo_id="AlexWalhai/TF-MCP",
+              repo_id=repo,
               repo_type="space",
               folder_path=".",
-              allow_patterns=["LICENSE", "README.md", "app.py", "engine.py", "requirements.txt", "agora_bridge.py", "research.py", "tf_query.py", "agora/tools.json", "agora/cal-constraints.txt"],
-              commit_message="Deploy TF-MCP from GitHub",
+              allow_patterns=["agora/reference-space.txt", "LICENSE", "README.md", "app.py", "engine.py", "requirements.txt", "agora_bridge.py", "research.py", "tf_query.py", "agora/tools.json", "agora/cal-constraints.txt"],
+              commit_message="Deploy Agora Cloud from GitHub",
           )
           PY
       - name: Verify live MCP endpoint
         run: |
           python - <<'PY'
-          import time, urllib.request, json
-          base = "https://alexwalhai-tf-mcp.hf.space"
+          import os, time, urllib.request, json
+          base = os.environ["SPACE_URL"]
           for attempt in range(30):
               try:
                   with urllib.request.urlopen(base + "/gradio_api/mcp/schema", timeout=15) as response:
@@ -74,12 +93,12 @@ jobs:
         run: |
           pip install 'mcp>=1.17,<2'
           python - <<'PY'
-          import asyncio
+          import asyncio, os
           from mcp import ClientSession
           from mcp.client.streamable_http import streamablehttp_client
           async def main():
               async with asyncio.timeout(90):
-                  async with streamablehttp_client("https://alexwalhai-tf-mcp.hf.space/agora/cal/mcp/") as (read, write, _):
+                  async with streamablehttp_client(os.environ["SPACE_URL"] + "/agora/cal/mcp/") as (read, write, _):
                       async with ClientSession(read, write) as session:
                           await session.initialize()
                           names = {t.name for t in (await session.list_tools()).tools}

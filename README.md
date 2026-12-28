@@ -1,19 +1,19 @@
 ---
-title: TF-MCP
+title: Agora Cloud
 sdk: gradio
 sdk_version: 6.12.0
 app_file: app.py
 python_version: "3.12"
 ---
-# Agora Cloud · TF-MCP
+# Agora Cloud
 
 Search Text-Fabric corpora, look up Aramaic words in the Comprehensive Aramaic Lexicon and explore other [Agora providers](https://github.com/alexsosn/Agora) from ChatGPT.
 
-**Run your own server** · [English guide](https://github.com/alexsosn/TF-MCP/blob/main/docs/agora-cloud.md) · [Инструкция на русском](https://github.com/alexsosn/TF-MCP/blob/main/docs/agora-cloud.ru.md)
+[**Run your own server**](https://github.com/alexsosn/Agora-Cloud/blob/main/docs/agora-cloud.md)
 
-The guides cover free ZeroGPU eligibility, duplicating the Gradio Space or uploading from GitHub, creating an owner-only ChatGPT Site and checking which Space handled a query. Use your own Space for personal research. The public Gradio app and dictionary lookup are shared with anyone who can reach that Space.
+The guide covers free ZeroGPU eligibility, duplicating the Gradio Space or uploading from GitHub, creating an owner-only ChatGPT Site and checking which Space handled a query. Use your own Space for personal research. The public Gradio app and dictionary lookup are shared with anyone who can reach that Space.
 
-The [Sites template](https://github.com/alexsosn/TF-MCP/tree/main/sites) exposes 16 tools. The Gothic tools use UD Gothic-PROIEL ([Gothic-TF](https://github.com/alexsosn/Gothic-TF), CC BY-NC-SA 3.0, noncommercial research). No Greek word alignment is implied by the UD layer. For other corpora start with `tf_features` and `tf_search`. Check the source revision, citation requirements and license for each dataset.
+The [Sites template](https://github.com/alexsosn/Agora-Cloud/tree/main/sites) exposes 16 tools. The Gothic tools use UD Gothic-PROIEL ([Gothic-TF](https://github.com/alexsosn/Gothic-TF), CC BY-NC-SA 3.0, noncommercial research). No Greek word alignment is implied by the UD layer. For other corpora start with `tf_features` and `tf_search`. Check the source revision, citation requirements and license for each dataset.
 
 ## Find parallel verses
 

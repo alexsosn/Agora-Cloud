@@ -71,7 +71,7 @@ export async function handle(req: Request, hostname?: string, key?: string) {
         {
           type: 'text',
           text:
-            'TF-MCP could not complete this query' +
+            'Agora Cloud could not complete this query' +
             (status ? ' (' + status + ')' : '') +
             '. Check the Space status and retry.',
         },
