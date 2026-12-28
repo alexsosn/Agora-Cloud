@@ -43,12 +43,38 @@ def project_on_device(matrix):
 @lru_cache(maxsize=1)
 def projection(corpus, revision):
     from spaces.zero import ZeroGPUClientError
+    import os
+    import tempfile
+    from pathlib import Path
+    import numpy as np
     matrix = verse_index(corpus)[-1]
+    root = os.environ.get("AGORA_DATA_ROOT")
+    path = Path(root) / "embeddings" / revision / "gothic-lsa128-v1.npy" if root else None
+    if path and path.is_file():
+        try:
+            cached = np.load(path, allow_pickle=False)
+            if cached.shape == (matrix.shape[0], 128) and cached.dtype == np.float32 and np.isfinite(cached).all():
+                return cached, "persistent_cache"
+        except (OSError, ValueError):
+            pass
     try:
-        return project_on_device(matrix)
+        vectors, device = project_on_device(matrix)
     except (ZeroGPUClientError, gr.Error):
-        # No GPU retry. This corpus fits in CPU memory.
-        return latent_vectors(matrix, "cpu"), "cpu_fallback"
+        vectors, device = latent_vectors(matrix, "cpu"), "cpu_fallback"
+    if path:
+        tmp = None
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with tempfile.NamedTemporaryFile(dir=path.parent, suffix=".npy", delete=False) as f:
+                tmp = Path(f.name)
+                np.save(f, vectors, allow_pickle=False)
+            os.replace(tmp, path)
+        except OSError:
+            pass
+        finally:
+            if tmp:
+                tmp.unlink(missing_ok=True)
+    return vectors, device
 
 
 def similar_passages(book: str, chapter: int, verse: int, corpus: str = "gothic",
