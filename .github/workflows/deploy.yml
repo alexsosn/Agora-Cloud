@@ -18,7 +18,7 @@ jobs:
           python-version: '3.11'
       - run: pip install -r requirements.txt pytest
       - run: python -m pytest -q
-      - run: python -c "import app; import inspect; import gradio; assert \"mcp_server\" in inspect.signature(gradio.mount_gradio_app).parameters"
+      - run: python -m tests.smoke_host
   deploy:
     needs: test
     runs-on: ubuntu-latest
