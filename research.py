@@ -145,14 +145,15 @@ async def execute(name, a, cal, cal_tools):
             return response({"corpora":[source(k) for k in SPECS]})
         if a.get("corpus") not in SPECS or (name=="tf_search" and not a.get("template","").strip()):
             return response({"error":"Unknown corpus or missing template"}, True)
-        async with locks.setdefault("tf",asyncio.Lock()):
+        async with locks.setdefault("tf-large" if a["corpus"] in {"dss","bhsa"} else "tf",asyncio.Lock()):
             raw = await run([sys.executable,str(ROOT/"tf_query.py")],json.dumps(a).encode(),timeout=360)
         data = json.loads(raw)
         return response(data, "error" in data)
     service, target, args = a.get("service"),a.get("tool"),a.get("arguments",{})
     if name=="agora_tools" and not service:
         return response({"services":{k:len(v) for k,v in ALLOW.items()},
-                         "context_loadable":sorted(CONTEXT),"native_tf":list(SPECS)})
+                         "context_loadable":sorted(CONTEXT),"native_tf":list(SPECS),
+                         "notes":"Context-Fabric load allowlist, not a guarantee of available RAM. TLHdig-TF is experimental. Use tf_search for BHSA."})
     if service not in ALLOW or (target and target not in ALLOW[service]):
         return response({"error":"Unknown or disallowed service/tool"},True)
     if name=="agora_tools":

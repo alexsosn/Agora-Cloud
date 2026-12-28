@@ -17,13 +17,12 @@ SPECS = {
     "extrabiblical": ("ETCBC/extrabiblical", "0.2", "9a56288e6777bad6328856acf055c780e65dd5d9"),
     "targum": ("ETCBC/targum", "0.1", "b57577486b80c438a898ee8a3597c7708d761d7b"),
     "syriac": ("ETCBC/syriac", "0.92", "0b6ded2b369c7d81589a98c92325290e24b20af6"),
-    "tlhdig": ("alexsosn/TLHdig-TF", "0.4.0", "70c702d8eed1430a89e2311c8dea4d1b3f5601f9"),
 }
 
 
 def source(corpus):
     repo, version, revision = SPECS[corpus]
-    license = {"gothic": "CC BY-NC-SA 3.0", "tlhdig": "CC BY 4.0"}.get(corpus, "CC BY-NC 4.0")
+    license = {"gothic": "CC BY-NC-SA 3.0"}.get(corpus, "CC BY-NC 4.0")
     return dict(corpus=corpus, repository="https://github.com/" + repo, version=version,
                 revision=revision, license=license, path="tf/" + version)
 
@@ -63,6 +62,8 @@ def execute(corpus, template="", features=None, limit=10, offset=0):
     names = sorted(n for n, f in tf.features.items() if not f.isConfig and not f.isEdge)
     edges = sorted(n for n, f in tf.features.items() if f.isEdge)
     out = dict(source=source(corpus), node_types=list(a.F.otype.all))
+    out["attribution"] = {k:v for k,v in tf.features["otext"].metaData.items()
+                          if k in {"attribution","source","sourceDoi","createdBy","author","datasetName","dataset","doi","licenseUrl","licenceUrl"}}
     if not template.strip():
         return dict(out, node_features=names, edge_features=edges,
                     sections=a.T.sectionTypes, formats=sorted(a.T.formats))

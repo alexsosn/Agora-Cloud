@@ -54,3 +54,15 @@ Keep CAL_API_KEY only in Space secrets. Missing keys disable the three CAL API o
   sessions are ephemeral. Warm-up may take several minutes.
 * This service is for personal noncommercial research. Observe corpus-specific citation
   and license conditions. No arbitrary server URLs, repository installation or shell tools.
+
+### Example chat requests
+
+* Run tf_search with corpus cuc, template `word g_cons=bʿl`, features ["g_cons"].
+  For a total count, use agora_call with service context, tool load_corpus,
+  arguments {"resource_id":"cuc"}, then search with {"corpus":"cuc","template":"word g_cons=bʿl","limit":5}.
+* Use tf_search for bhsa with `word sp=verb` and features ["lex","vt"].
+  Native TF pages are bounded samples in engine order, not a total count.
+* Ask agora_tools for the schema of sedra / lookup_word. Then call it with {"query":"ܡܠܟܐ"}.
+* Native TF datasets: cuc, bhsa, peshitta, gothic, dss, sp, extrabiblical, targum, syriac.
+  TLHdig-TF exceeds the native worker memory budget and is experimental via Context-Fabric.
+  See the respective upstream projects for citations and data-specific terms.
