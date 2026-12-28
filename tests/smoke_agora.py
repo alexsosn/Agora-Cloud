@@ -1,0 +1,50 @@
+"""Exercise the actual CAL subprocess over Streamable HTTP on loopback."""
+import asyncio
+import socket
+from contextlib import asynccontextmanager
+
+import uvicorn
+from starlette.applications import Starlette
+from starlette.routing import Mount
+from mcp import ClientSession
+from mcp.client.streamable_http import streamablehttp_client
+from agora_bridge import manager
+
+@asynccontextmanager
+async def lifespan(app):
+    async with manager.run():
+        yield
+
+async def endpoint(scope, receive, send):
+    await manager.handle_request(scope, receive, send)
+
+async def main():
+    app = Starlette(routes=[Mount("/mcp", app=endpoint)], lifespan=lifespan)
+    sock = socket.socket()
+    sock.bind(("127.0.0.1", 0))
+    port = sock.getsockname()[1]
+    server = uvicorn.Server(uvicorn.Config(app, log_level="warning"))
+    task = asyncio.create_task(server.serve(sockets=[sock]))
+    try:
+        async with asyncio.timeout(240):
+            while not server.started:
+                if task.done():
+                    await task
+                    raise RuntimeError("Server exited")
+                await asyncio.sleep(.1)
+            async with streamablehttp_client(f"http://127.0.0.1:{port}/mcp/") as (read, write, _):
+                async with ClientSession(read, write) as session:
+                    await session.initialize()
+                    tools = (await session.list_tools()).tools
+                    assert [t.name for t in tools] == ["cal_lexicon_lookup"]
+                    result = await session.call_tool("cal_lexicon_lookup", {"query":"br", "lemma_key":"br N"})
+                    assert not result.isError, result
+                    assert result.content
+                    print("CAL live lookup returned", len(result.content), "content blocks")
+    finally:
+        server.should_exit = True
+        await task
+        sock.close()
+
+if __name__ == "__main__":
+    asyncio.run(main())
