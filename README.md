@@ -11,11 +11,11 @@ Search Text-Fabric corpora, look up Aramaic words in the Comprehensive Aramaic L
 
 [**Run your own server**](https://github.com/alexsosn/Agora-Cloud/blob/main/docs/agora-cloud.md)
 
-The guide covers free ZeroGPU eligibility, duplicating the Gradio Space or uploading from GitHub, creating an owner-only ChatGPT Site and checking which Space handled a query. Use your own Space for personal research. The public Gradio app and dictionary lookup are shared with anyone who can reach that Space.
+The guide covers free ZeroGPU eligibility, duplicating the Gradio Space or uploading from GitHub, creating an owner-only ChatGPT Site and checking which Space handled a query. Use your own Space for personal research. The public Gradio landing page contains documentation only. All research and dictionary calls require gateway authorization.
 
-The [Sites template](https://github.com/alexsosn/Agora-Cloud/tree/main/sites) exposes 16 tools. The Gothic tools use UD Gothic-PROIEL ([Gothic-TF](https://github.com/alexsosn/Gothic-TF), CC BY-NC-SA 3.0, noncommercial research). No Greek word alignment is implied by the UD layer. For other corpora start with `tf_features` and `tf_search`. Check the source revision, citation requirements and license for each dataset.
+The [Sites template](https://github.com/alexsosn/Agora-Cloud/tree/main/sites) is being migrated to the authenticated gateway; legacy Gradio tool bindings must be removed before deployment. The Gothic similarity tool uses UD Gothic-PROIEL ([Gothic-TF](https://github.com/alexsosn/Gothic-TF), CC BY-NC-SA 3.0, noncommercial research). No Greek word alignment is implied by the UD layer. For other corpora start with `tf_features` and `tf_search`. Check the source revision, citation requirements and license for each dataset.
 
-## Find parallel verses
+## Find parallel verses (authenticated MCP)
 
 Call `similar_passages("MARK", 1, 3, "gothic", 10, "hybrid")`. Results exclude
 the query verse and include references, text, shared lemmas, component scores
@@ -38,7 +38,7 @@ For local CPU testing install a supported CPU torch wheel first, then
 
 ## Private Agora gateway
 
-The public Streamable HTTP endpoint at /agora/cal/mcp/ exposes only cal_lexicon_lookup.
+The Streamable HTTP endpoint at /agora/cal/mcp/ requires authorization for every tool, including cal_lexicon_lookup. Anonymous callers receive no tools and cannot execute research operations. The Gradio MCP server is disabled.
 The owner-only Site authenticates by signing short-lived, single-use credentials with Ed25519.
 The reference Space pins its own public key. Personal Spaces read `AGORA_SITE_PUBLIC_KEY` and use the default HF hostname to verify signatures. The private key stays in Sites secrets.
 A separate AGORA_ACCESS_TOKEN environment variable is supported for local deployments.
