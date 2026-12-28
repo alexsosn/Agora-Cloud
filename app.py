@@ -1,6 +1,6 @@
 import json
 import gradio as gr
-from engine import corpora, describe, passage, concordance, frequency
+from engine import corpora, describe, passage, concordance, frequency, search_tokens, collocations
 
 def list_corpora() -> str:
     """List available corpora and source metadata."""
@@ -22,6 +22,14 @@ def lemma_frequency(lemma: str, corpus: str = "gothic") -> str:
     """Count exact lemma occurrences by book with token denominators."""
     return json.dumps(frequency(corpus, lemma), ensure_ascii=False)
 
+def morphological_search(lemma: str = "", word: str = "", upos: str = "", feature: str = "", value: str = "", corpus: str = "gothic", limit: int = 30, offset: int = 0) -> str:
+    """Search tokens by exact lemma, form, POS and optional TF feature."""
+    return json.dumps(search_tokens(corpus, lemma, word, upos, feature, value, limit, offset), ensure_ascii=False)
+
+def lemma_collocations(lemma: str, corpus: str = "gothic", window: int = 3, limit: int = 30) -> str:
+    """Count neighboring lemmas in a bounded window within each verse."""
+    return json.dumps(collocations(corpus, lemma, window, limit), ensure_ascii=False)
+
 with gr.Blocks() as demo:
     gr.Markdown("# TF-MCP\nRead-only corpus research. Gothic UD data: CC BY-NC-SA 3.0.")
     gr.Interface(list_corpora, [], gr.Textbox(), api_name="list_corpora")
@@ -29,6 +37,9 @@ with gr.Blocks() as demo:
     gr.Interface(get_passage, [gr.Textbox(value="JOHN"), gr.Number(value=16, precision=0), gr.Number(value=27, precision=0), gr.Textbox(value="gothic")], gr.Textbox(), api_name="get_passage")
     gr.Interface(search_lemma, [gr.Textbox(value="frijon"), gr.Textbox(value="gothic"), gr.Number(value=30, precision=0), gr.Number(value=0, precision=0)], gr.Textbox(), api_name="search_lemma")
     gr.Interface(lemma_frequency, [gr.Textbox(value="frijon"), gr.Textbox(value="gothic")], gr.Textbox(), api_name="lemma_frequency")
+
+    gr.Interface(morphological_search, [gr.Textbox(), gr.Textbox(), gr.Textbox(), gr.Textbox(), gr.Textbox(), gr.Textbox(value="gothic"), gr.Number(value=30, precision=0), gr.Number(value=0, precision=0)], gr.Textbox(), api_name="morphological_search")
+    gr.Interface(lemma_collocations, [gr.Textbox(value="frijon"), gr.Textbox(value="gothic"), gr.Number(value=3, precision=0), gr.Number(value=30, precision=0)], gr.Textbox(), api_name="lemma_collocations")
 
 if __name__ == "__main__":
     demo.queue(default_concurrency_limit=1).launch(mcp_server=True, server_name="0.0.0.0")
