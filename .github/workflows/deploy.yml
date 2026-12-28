@@ -18,7 +18,7 @@ jobs:
           python-version: '3.11'
       - run: pip install -r requirements.txt pytest
       - run: python -m pytest -q
-      - run: python -c "import app"
+      - run: python -c "import app; import inspect; import gradio; assert \"mcp_server\" in inspect.signature(gradio.mount_gradio_app).parameters"
   deploy:
     needs: test
     runs-on: ubuntu-latest
@@ -36,7 +36,7 @@ jobs:
               repo_id="AlexWalhai/TF-MCP",
               repo_type="space",
               folder_path=".",
-              allow_patterns=["README.md", "app.py", "engine.py", "requirements.txt"],
+              allow_patterns=["README.md", "app.py", "engine.py", "requirements.txt", "agora_bridge.py", "agora/cal-constraints.txt"],
               commit_message="Deploy TF-MCP from GitHub",
           )
           PY
@@ -58,4 +58,21 @@ jobs:
                   time.sleep(20)
           else:
               raise SystemExit("Live MCP schema verification failed")
+          PY
+      - name: Verify live CAL MCP discovery
+        run: |
+          pip install 'mcp>=1.17,<2'
+          python - <<'PY'
+          import asyncio
+          from mcp import ClientSession
+          from mcp.client.streamable_http import streamablehttp_client
+          async def main():
+              async with asyncio.timeout(90):
+                  async with streamablehttp_client("https://alexwalhai-tf-mcp.hf.space/agora/cal/mcp/") as (read, write, _):
+                      async with ClientSession(read, write) as session:
+                          await session.initialize()
+                          names = {t.name for t in (await session.list_tools()).tools}
+                          assert names == {"cal_lexicon_lookup"}, names
+                          print("Public CAL discovery verified")
+          asyncio.run(main())
           PY
