@@ -1,7 +1,6 @@
 from functools import lru_cache
 from collections import Counter
 from pathlib import Path
-import subprocess
 import threading
 from tf.fabric import Fabric
 
@@ -16,12 +15,13 @@ def _load(corpus):
     if corpus not in REGISTRY:
         raise ValueError("Unknown corpus")
     spec = REGISTRY[corpus]
-    root = Path(__file__).resolve().parent / "data" / corpus
-    if not root.exists():
-        root.parent.mkdir(parents=True, exist_ok=True)
-        subprocess.run(["git", "clone", "--depth", "1", spec["repository"], str(root)], check=True, timeout=180)
-    revision = subprocess.check_output(["git", "-C", str(root), "rev-parse", "HEAD"], text=True).strip()
-    tf = Fabric(locations=str(root / "tf" / spec["version"]), silent="deep")
+    from tf_query import acquire, source
+    pinned = source(corpus)
+    if pinned["version"] != spec["version"]:
+        raise RuntimeError("Corpus version mismatch")
+    root = acquire(corpus)
+    revision = pinned["revision"]
+    tf = Fabric(locations=str(root), silent="deep")
     api = tf.loadAll(silent="deep")
     if not api:
         raise RuntimeError("TF load failed")
