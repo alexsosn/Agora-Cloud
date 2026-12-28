@@ -104,3 +104,76 @@ def collocations(corpus, lemma, window=3, limit=30):
             if a.F.lemma.v(w):
                 counts[a.F.lemma.v(w)] += 1
     return {"source":provenance(corpus,rev),"lemma":lemma,"window":window,"anchors":len(hits),"collocations":[{"lemma":l,"count":c} for l,c in sorted(counts.items(),key=lambda x:(-x[1],x[0]))[:limit]]}
+
+
+@lru_cache(maxsize=1)
+def verse_index(corpus):
+    """Build normalized TF-IDF rows from attested content lemmas only."""
+    import math
+    import numpy as np
+    api, revision = load(corpus)
+    refs, texts, counts = [], [], []
+    df = Counter()
+    for verse in api.F.otype.s("verse"):
+        words = api.L.d(verse, otype="word")
+        row = Counter(api.F.lemma.v(w) for w in words
+                      if api.F.upos.v(w) in {"NOUN", "PROPN", "VERB", "ADJ", "ADV", "NUM"}
+                      and api.F.lemma.v(w) not in (None, "", "_"))
+        refs.append(tuple(api.T.sectionFromNode(verse)))
+        texts.append(" ".join(api.F.word.v(w) or "" for w in words))
+        counts.append(row)
+        df.update(row.keys())
+    vocab = {term: i for i, term in enumerate(sorted(df))}
+    x = np.zeros((len(refs), len(vocab)), dtype=np.float32)
+    for i, row in enumerate(counts):
+        for term, n in row.items():
+            x[i, vocab[term]] = (1 + math.log(n)) * (1 + math.log((len(refs)+1)/(df[term]+1)))
+    x /= np.maximum(np.linalg.norm(x, axis=1, keepdims=True), 1e-8)
+    return revision, refs, texts, counts, vocab, x
+
+
+def latent_vectors(matrix, device):
+    """Randomized truncated SVD with a fixed seed, projected onto the learned axes."""
+    import torch
+    with torch.inference_mode(), torch.random.fork_rng(devices=[0] if device == "cuda" else []):
+        torch.manual_seed(42)
+        x = torch.as_tensor(matrix, device=device)
+        _, _, axes = torch.svd_lowrank(x, q=144, niter=4)
+        return torch.nn.functional.normalize(x @ axes[:, :128], dim=1).cpu().numpy()
+
+
+def similar(corpus, book, chapter, verse, limit, mode, project):
+    import numpy as np
+    if mode not in ("hybrid", "lexical", "latent"):
+        raise ValueError("Invalid similarity mode")
+    revision, refs, texts, counts, vocab, x = verse_index(corpus)
+    ref = (book.strip().upper(), int(chapter), int(verse))
+    result = dict(source=provenance(corpus, revision), reference=list(ref), hits=[],
+                  mode=mode, method="content-lemma TF-IDF cosine", verses=len(refs))
+    if ref not in refs:
+        return dict(result, found=False)
+    i = refs.index(ref)
+    result.update(found=True, text=texts[i])
+    if not counts[i]:
+        return dict(result, reason="No indexed content lemmas")
+    lexical = x @ x[i]
+    latent = None
+    scores = lexical
+    if mode != "lexical":
+        z = project(corpus, revision)
+        latent = z @ z[i]
+        scores = latent if mode == "latent" else .65 * lexical + .35 * latent
+        result["method"] = ("LSA-128 cosine" if mode == "latent" else
+                            "0.65 content-lemma TF-IDF cosine + 0.35 LSA-128 cosine")
+    for j in np.argsort(-scores, kind="stable"):
+        if i == j or scores[j] <= 0 or not counts[j]:
+            continue
+        overlap = counts[i].keys() & counts[j].keys()
+        shared = sorted(overlap, key=lambda t: (-x[i,vocab[t]] * x[j,vocab[t]], t))
+        result["hits"].append(dict(reference=list(refs[j]), text=texts[j],
+                                   score=round(float(scores[j]), 6), shared_lemmas=shared,
+                                   lexical=round(float(lexical[j]), 6),
+                                   latent=None if latent is None else round(float(latent[j]), 6)))
+        if len(result["hits"]) >= min(25, max(1, int(limit))):
+            break
+    return result

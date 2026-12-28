@@ -16,3 +16,16 @@ def test_morphology_and_collocations():
     result = collocations("gothic", "frijon")
     assert result["anchors"] == 84
     assert result["collocations"]
+
+
+def test_parallels():
+    from engine import similar, verse_index, latent_vectors
+    def project(corpus, revision):
+        return latent_vectors(verse_index(corpus)[-1], "cpu")
+    result = similar("gothic", "MARK", 1, 3, 5, "hybrid", project)
+    assert result["source"]["revision"]
+    assert result["hits"][0]["reference"] == ["LUKE", 3, 4]
+    assert "wopjan" in result["hits"][0]["shared_lemmas"]
+    assert all(hit["reference"] != result["reference"] for hit in result["hits"])
+    assert similar("gothic", "MARK", 1, 3, 1, "lexical", None)["hits"][0]["latent"] is None
+    assert not similar("gothic", "MARK", 999, 3, 1, "hybrid", None)["found"]

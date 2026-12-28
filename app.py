@@ -1,4 +1,7 @@
 import json
+import spaces
+from functools import lru_cache
+from engine import similar, verse_index, latent_vectors
 import gradio as gr
 from engine import corpora, describe, passage, concordance, frequency, search_tokens, collocations
 
@@ -30,6 +33,23 @@ def lemma_collocations(lemma: str, corpus: str = "gothic", window: int = 3, limi
     """Count neighboring lemmas in a bounded window within each verse."""
     return json.dumps(collocations(corpus, lemma, window, limit), ensure_ascii=False)
 
+@spaces.GPU(duration=20)
+def project_on_device(matrix):
+    import torch
+    return latent_vectors(matrix, "cuda" if torch.cuda.is_available() else "cpu")
+
+
+@lru_cache(maxsize=1)
+def projection(corpus, revision):
+    return project_on_device(verse_index(corpus)[-1])
+
+
+def similar_passages(book: str, chapter: int, verse: int, corpus: str = "gothic",
+                     limit: int = 10, mode: str = "hybrid") -> str:
+    """Rank other verses by hybrid, lexical or latent similarity. Scores are exploratory, not probabilities."""
+    return json.dumps(similar(corpus, book, chapter, verse, limit, mode, projection), ensure_ascii=False)
+
+
 with gr.Blocks() as demo:
     gr.Markdown("# TF-MCP\nRead-only corpus research. Gothic UD data: CC BY-NC-SA 3.0.")
     gr.Interface(list_corpora, [], gr.Textbox(), api_name="list_corpora")
@@ -40,6 +60,13 @@ with gr.Blocks() as demo:
 
     gr.Interface(morphological_search, [gr.Textbox(), gr.Textbox(), gr.Textbox(), gr.Textbox(), gr.Textbox(), gr.Textbox(value="gothic"), gr.Number(value=30, precision=0), gr.Number(value=0, precision=0)], gr.Textbox(), api_name="morphological_search")
     gr.Interface(lemma_collocations, [gr.Textbox(value="frijon"), gr.Textbox(value="gothic"), gr.Number(value=3, precision=0), gr.Number(value=30, precision=0)], gr.Textbox(), api_name="lemma_collocations")
+
+    gr.Interface(similar_passages, [
+        gr.Textbox(value="MARK"), gr.Number(value=1, precision=0), gr.Number(value=3, precision=0),
+        gr.Textbox(value="gothic"), gr.Number(value=10, precision=0),
+        gr.Dropdown(["hybrid", "lexical", "latent"], value="hybrid")
+    ], gr.Textbox(), api_name="similar_passages")
+
 
 def create_app():
     from contextlib import asynccontextmanager

@@ -1,5 +1,8 @@
-gradio[mcp]==5.49.1
+gradio==5.49.1
 text-fabric>=12,<14
 mcp>=1.17,<2
 uv
 uvicorn
+huggingface_hub<1
+spaces
+torch>=2.8,<2.14
