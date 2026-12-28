@@ -125,12 +125,14 @@ server = Server("agora-cal")
 @server.list_tools()
 async def list_tools():
     if not authorized.get():
-        return permitted(_tools)
+        return []
     return permitted(_tools, bool(os.environ.get("CAL_API_KEY"))) + research.PRIVATE
 
 @server.call_tool()
 async def call_tool(name, arguments):
     global _pending
+    if not authorized.get():
+        return error("Authorization required")
     if not isinstance(arguments, dict) or len(json.dumps(arguments, ensure_ascii=False)) > 12000:
         return error("Invalid or excessive arguments")
     if authorized.get() and name in research.NAMES:
