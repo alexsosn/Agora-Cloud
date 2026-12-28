@@ -32,6 +32,7 @@ def test_private_boundary(monkeypatch):
 def test_signature(monkeypatch):
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
     import base64, time, uuid
+    monkeypatch.setenv("SPACE_ID", "AlexWalhai/TF-MCP")
     key=Ed25519PrivateKey.generate()
     monkeypatch.setattr(b,"SITE_PUBLIC_KEY",key.public_key())
     def sign(stamp):

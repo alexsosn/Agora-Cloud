@@ -13,6 +13,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Check Sites template
+        working-directory: sites
+        run: |
+          npm install --ignore-scripts --no-save --no-package-lock zod@3.25.76
+          node gateway.test.mjs
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -21,6 +29,8 @@ jobs:
       - run: python -m pytest -q
       - run: python -m tests.smoke_host
   deploy:
+    # Only the upstream repository publishes to the maintainer's Space.
+    if: github.repository_id == '1515093186' && github.ref == 'refs/heads/main'
     needs: test
     runs-on: ubuntu-latest
     steps:
@@ -37,7 +47,7 @@ jobs:
               repo_id="AlexWalhai/TF-MCP",
               repo_type="space",
               folder_path=".",
-              allow_patterns=["README.md", "app.py", "engine.py", "requirements.txt", "agora_bridge.py", "research.py", "tf_query.py", "agora/tools.json", "agora/cal-constraints.txt"],
+              allow_patterns=["LICENSE", "README.md", "app.py", "engine.py", "requirements.txt", "agora_bridge.py", "research.py", "tf_query.py", "agora/tools.json", "agora/cal-constraints.txt"],
               commit_message="Deploy TF-MCP from GitHub",
           )
           PY

@@ -5,15 +5,15 @@ sdk_version: 6.12.0
 app_file: app.py
 python_version: "3.12"
 ---
-# TF-MCP
+# Agora Cloud · TF-MCP
 
-Read-only hosted Text-Fabric research tools. Initial corpus: Gothic-TF UD Gothic-PROIEL (CC BY-NC-SA 3.0). See https://github.com/alexsosn/Gothic-TF for source attribution and limitations. Noncommercial research use only for this corpus. No Greek word alignment is implied by the UD layer.
+Search Text-Fabric corpora, look up Aramaic words in the Comprehensive Aramaic Lexicon and explore other [Agora providers](https://github.com/alexsosn/Agora) from ChatGPT.
 
-The public service uses an explicitly curated corpus registry, not arbitrary remote URLs. Additional corpora require license and resource review. Local Agora Context-Fabric remains available for unrestricted local TF queries.
+**Run your own server** · [English guide](https://github.com/alexsosn/TF-MCP/blob/main/docs/agora-cloud.md) · [Инструкция на русском](https://github.com/alexsosn/TF-MCP/blob/main/docs/agora-cloud.ru.md)
 
-GitHub Actions deploys to AlexWalhai/TF-MCP using the HF_TOKEN secret. Gradio provides the MCP endpoint; client compatibility must be verified.
+The guides cover free ZeroGPU eligibility, duplicating the Gradio Space or uploading from GitHub, creating an owner-only ChatGPT Site and checking which Space handled a query. Use your own Space for personal research. The public Gradio app and dictionary lookup are shared with anyone who can reach that Space.
 
-Tools: list_corpora, describe_features, get_passage, search_lemma, lemma_frequency. Each research response records the corpus revision. 
+The [Sites template](https://github.com/alexsosn/TF-MCP/tree/main/sites) exposes 16 tools. The Gothic tools use UD Gothic-PROIEL ([Gothic-TF](https://github.com/alexsosn/Gothic-TF), CC BY-NC-SA 3.0, noncommercial research). No Greek word alignment is implied by the UD layer. For other corpora start with `tf_features` and `tf_search`. Check the source revision, citation requirements and license for each dataset.
 
 ## Find parallel verses
 
@@ -40,7 +40,7 @@ For local CPU testing install a supported CPU torch wheel first, then
 
 The public Streamable HTTP endpoint at /agora/cal/mcp/ exposes only cal_lexicon_lookup.
 The owner-only Site authenticates by signing short-lived, single-use credentials with Ed25519.
-Only the public key is pinned for the AlexWalhai/TF-MCP Space. The private key stays in Sites secrets.
+The reference Space pins its own public key. Personal Spaces read `AGORA_SITE_PUBLIC_KEY` and use the default HF hostname to verify signatures. The private key stays in Sites secrets.
 A separate AGORA_ACCESS_TOKEN environment variable is supported for local deployments.
 Keep CAL_API_KEY only in Space secrets. Missing keys disable the three CAL API operations.
 
