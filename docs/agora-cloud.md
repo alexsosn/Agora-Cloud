@@ -1,6 +1,6 @@
 # Run Agora Cloud with your own Hugging Face Space and ChatGPT Site
 
-[Инструкция на русском](agora-cloud.ru.md) · [Source code](https://github.com/alexsosn/TF-MCP) · [Sites template](../sites/)
+[Source code](https://github.com/alexsosn/Agora-Cloud) · [Sites template](../sites/)
 
 You can run corpus searches in ChatGPT using your own Hugging Face account. You need a browser, a Hugging Face account and permission to publish a private ChatGPT Site with a plugin. No local Python installation, GitHub fork or CAL key is needed for the first search.
 
@@ -18,9 +18,9 @@ Your ChatGPT plugin calls your private Site. The Site sends Gothic requests to *
 
 Choose one route. Use a short name such as `my-agora`.
 
-**Fast path.** Open [the reference Space](https://huggingface.co/spaces/AlexWalhai/TF-MCP) and choose **⋯ → Duplicate this Space**. Select your account, a new name, Public, Gradio and the hardware from step 1. Check the hardware before confirming. Skip storage and copied variables. In your copy, open `agora_bridge.py` and look for `AGORA_SITE_PUBLIC_KEY`. If it is absent or the duplicate dialog offers no eligible hardware, use the GitHub route below. The reference link is only a source for copying.
+**Fast path.** Open [the author’s Spaces](https://huggingface.co/AlexWalhai#spaces), select **Agora Cloud** and choose **⋯ → Duplicate this Space**. Select your account, a new name, Public, Gradio and the hardware from step 1. Check the hardware before confirming. Skip storage and copied variables. In your copy, open `agora_bridge.py` and look for `AGORA_SITE_PUBLIC_KEY`. If it is absent or the duplicate dialog offers no eligible hardware, use the GitHub route below. The reference link is only a source for copying.
 
-**From the public GitHub repository.** [Create a Space](https://huggingface.co/new-space) under your account, choose Gradio, a blank template, Public and your eligible hardware. Download [TF-MCP](https://github.com/alexsosn/TF-MCP) with **Code → Download ZIP** and extract it. In your Space, open **Files → Add file → Upload files**. Upload these nine files at the paths shown, replacing the starter files. Preserve the `agora/` directory and the YAML header in `README.md`. Commit the upload.
+**From the public GitHub repository.** [Create a Space](https://huggingface.co/new-space) under your account, choose Gradio, a blank template, Public and your eligible hardware. Download [Agora Cloud](https://github.com/alexsosn/Agora-Cloud) with **Code → Download ZIP** and extract it. In your Space, open **Files → Add file → Upload files**. Upload these nine files at the paths shown, replacing the starter files. Preserve the `agora/` directory and the YAML header in `README.md`. Commit the upload.
 
 ```text
 README.md
@@ -47,7 +47,7 @@ In a new ChatGPT chat with Sites available, paste the request below. Replace `YO
 ```text
 Create a new owner-only ChatGPT Site named My Agora and host its MCP plugin.
 Use the Vinext / Cloudflare Workers starter. Keep the platform's authentication.
-Use https://github.com/alexsosn/TF-MCP and copy these files from sites/
+Use https://github.com/alexsosn/Agora-Cloud and copy these files from sites/
 into the same relative paths at the Site root, removing the sites/ prefix:
   app/mcp/route.ts
   lib/tools.ts

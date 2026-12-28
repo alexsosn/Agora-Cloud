@@ -32,6 +32,11 @@ _tools = []
 _lock = asyncio.Lock()
 _pending = 0
 
+# The upstream deployment records its own Hub ID. Duplicates have a different
+# SPACE_ID and must provide their own key, even if they copied this file.
+_reference = ROOT / "agora/reference-space.txt"
+REFERENCE_SPACE_ID = _reference.read_text().strip().lower() if _reference.exists() else ""
+
 # Public verification key for short-lived signatures from the owner Site.
 SITE_PUBLIC_KEY = load_pem_public_key(b"""-----BEGIN PUBLIC KEY-----
 MCowBQYDK2VwAyEAv/IIBlfEDDSzg1IBxyNqbA0X96bUm/LB/fFxE/+5fUY=
@@ -42,11 +47,13 @@ seen = {}
 
 def site_identity():
     """Only the original Space trusts the bundled verification key."""
-    if hosted():
-        return SITE_PUBLIC_KEY, b"alexwalhai-tf-mcp.hf.space"
     host = os.environ.get("SPACE_HOST", "").split(",")[0].lower()
+    if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,62}\.hf\.space", host):
+        return None
+    if REFERENCE_SPACE_ID and os.environ.get("SPACE_ID", "").lower() == REFERENCE_SPACE_ID:
+        return SITE_PUBLIC_KEY, host.encode("ascii")
     raw = os.environ.get("AGORA_SITE_PUBLIC_KEY", "")
-    if not raw or not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,62}\.hf\.space", host):
+    if not raw:
         return None
     try:
         key = Ed25519PublicKey.from_public_bytes(base64.b64decode(raw, validate=True))
@@ -75,10 +82,6 @@ def verify_signature(token):
         return True
     except (ValueError, InvalidSignature):
         return False
-
-
-def hosted():
-    return os.environ.get("SPACE_ID", "").lower() == "alexwalhai/tf-mcp"
 
 
 def gateway(headers):

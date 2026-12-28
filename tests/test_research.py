@@ -32,12 +32,14 @@ def test_private_boundary(monkeypatch):
 def test_signature(monkeypatch):
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
     import base64, time, uuid
-    monkeypatch.setenv("SPACE_ID", "AlexWalhai/TF-MCP")
+    monkeypatch.setattr(b, "REFERENCE_SPACE_ID", "author/research")
+    monkeypatch.setenv("SPACE_ID", "author/research")
+    monkeypatch.setenv("SPACE_HOST", "author-research.hf.space")
     key=Ed25519PrivateKey.generate()
     monkeypatch.setattr(b,"SITE_PUBLIC_KEY",key.public_key())
     def sign(stamp):
         prefix=f"agora-v1.{stamp}.{uuid.uuid4()}".encode()
-        return prefix+b"."+base64.b64encode(key.sign(b"alexwalhai-tf-mcp.hf.space/"+prefix))
+        return prefix+b"."+base64.b64encode(key.sign(b"author-research.hf.space/"+prefix))
     token=sign(int(time.time()))
     assert not b.verify_signature(token[:-2]+b"xx")
     assert b.verify_signature(token)

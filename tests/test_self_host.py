@@ -52,9 +52,10 @@ def test_unconfigured_copy(personal, monkeypatch, setting, value):
 
 
 def test_original_space_keeps_its_pinned_key(personal, monkeypatch):
-    monkeypatch.setenv("SPACE_ID", "AlexWalhai/TF-MCP")
-    monkeypatch.setenv("SPACE_HOST", "alexwalhai-tf-mcp.hf.space")
+    monkeypatch.setattr(bridge, "REFERENCE_SPACE_ID", "author/research")
+    monkeypatch.setenv("SPACE_ID", "author/research")
+    monkeypatch.setenv("SPACE_HOST", "author-research.hf.space")
     owner = Ed25519PrivateKey.generate()
     monkeypatch.setattr(bridge, "SITE_PUBLIC_KEY", owner.public_key())
-    assert not bridge.gateway(signed(personal, "alexwalhai-tf-mcp.hf.space"))
-    assert bridge.gateway(signed(owner, "alexwalhai-tf-mcp.hf.space"))
+    assert not bridge.gateway(signed(personal, "author-research.hf.space"))
+    assert bridge.gateway(signed(owner, "author-research.hf.space"))
