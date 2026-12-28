@@ -58,7 +58,7 @@ def clean_env():
     return {k:os.environ[k] for k in ("PATH","HOME","LANG","SSL_CERT_FILE","SSL_CERT_DIR") if k in os.environ}
 
 async def run(cmd, payload=None, cwd=None, timeout=220):
-    p = await asyncio.create_subprocess_exec(*cmd, cwd=cwd, env=clean_env(), start_new_session=True,
+    p = await asyncio.create_subprocess_exec(*cmd, cwd=cwd, env={**clean_env(), **({"AGORA_DATA_ROOT": os.environ["AGORA_DATA_ROOT"]} if os.environ.get("AGORA_DATA_ROOT") else {})}, start_new_session=True,
         stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL)
     try:
         async with asyncio.timeout(timeout):
