@@ -28,6 +28,10 @@ def tool(name, desc, fields, required=()):
                 required=list(required),additionalProperties=False))
 
 PRIVATE = [
+    tool("similar_passages","Rank Gothic verses by lexical, latent or hybrid similarity.",
+         {"book":STRING,"chapter":{"type":"integer","minimum":1},"verse":{"type":"integer","minimum":1},
+          "corpus":{"type":"string","enum":["gothic"]},"limit":{"type":"integer","minimum":1,"maximum":25},
+          "mode":{"type":"string","enum":["hybrid","lexical","latent"]}},["book","chapter","verse"]),
     tool("agora_tools","List services or supply service and optional tool to get its native schema.",
          {"service":SERVICE,"tool":STRING}),
     tool("agora_call","Run an allowed native Agora tool using its original arguments.",
@@ -140,6 +144,10 @@ async def provider(service, name, args):
     return await future
 
 async def execute(name, a, cal, cal_tools):
+    if name == "similar_passages":
+        from app import similar_passages
+        async with locks.setdefault("similarity", asyncio.Lock()):
+            return response(json.loads(await asyncio.to_thread(similar_passages, **a)))
     if name.startswith("tf_"):
         if name=="tf_features" and "corpus" not in a:
             return response({"corpora":[source(k) for k in SPECS]})
