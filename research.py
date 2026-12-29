@@ -185,9 +185,15 @@ async def execute(name, a, cal, cal_tools):
     if service=="cal":
         return await cal(target,args)
     result = await provider(service,target,args)
-    return response({"service":service,"tool":target,"agora_revision":REV,
-                     "result":result.structuredContent if result.structuredContent is not None else
-                     [c.text for c in result.content if c.type=="text"]},result.isError)
+    envelope = {"service":service,"tool":target,"agora_revision":REV,
+                "result":result.structuredContent if result.structuredContent is not None else
+                [c.text for c in result.content if c.type=="text"]}
+    if service == "context" and target in ("list_available_corpora", "describe_available_corpus",
+                                           "list_collection_members"):
+        # The upstream catalog is broader than the reviewed hosted subset.
+        # Preserve its payload; expose the actual gateway policy separately.
+        envelope["cloud_loadable_resource_ids"] = sorted(CONTEXT)
+    return response(envelope,result.isError)
 
 async def dispatch(name,a,cal,cal_tools):
     key=hashlib.sha256(json.dumps([name,a],sort_keys=True).encode()).digest()
