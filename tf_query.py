@@ -8,7 +8,7 @@ import sys
 import tempfile
 
 SPECS = {
-    "cuc": ("DT-UCPH/cuc", "0.4.0", "4ae4c9312a161e938c9173c718d359d84721ca8c"),
+    "cuc": ("DT-UCPH/cuc", "0.5.0", "d267e2c13329809ed5b9de6e0e71788b3eddbc30"),
     "bhsa": ("ETCBC/bhsa", "2021", "f69b43c53344ab42d3f62f1cb4088632da896d4d"),
     "peshitta": ("ETCBC/peshitta", "0.2", "9850f5addade26f681334aa475570bef9b0b440a"),
     "gothic": ("alexsosn/Gothic-TF", "ud-1.0", "710984b4a043c25c69e2f3187daebcb0918db230"),

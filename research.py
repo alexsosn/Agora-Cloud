@@ -16,7 +16,7 @@ from mcp.types import CallToolResult, TextContent, Tool
 from tf_query import SPECS, source
 
 ROOT = Path(__file__).resolve().parent
-REV = "90d358bed517b761231889bab856dafe0232bebb"
+REV = "21ad11614237c98a5e32b8c18086c29d402decd2"
 ALLOW = json.loads((ROOT / "agora/tools.json").read_text())
 CONTEXT = {"bhsa","cuc","peshitta","dss","targum","sp","extrabiblical","syriac",
            "TLHdig-TF","pseudepigrapha","aleppo","quran","nena_tf","Nestle1904GBI","tischendorf_tf"}
