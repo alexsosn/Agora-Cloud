@@ -13,7 +13,7 @@ Search Text-Fabric corpora, look up Aramaic words in the Comprehensive Aramaic L
 
 The guide covers free ZeroGPU eligibility, duplicating the Gradio Space or uploading from GitHub, creating an owner-only ChatGPT Site and checking which Space handled a query. Use your own Space for personal research. The public Gradio landing page contains documentation only. All research and dictionary calls require gateway authorization.
 
-The [Sites template](https://github.com/alexsosn/Agora-Cloud/tree/main/sites) uses the signed gateway for all eight tools. The server pins [Agora 6a5242a](https://github.com/alexsosn/Agora/commit/6a5242a8c5020883ab2f81b9259bec89afe1f174) based on 1.2.0. Use agora_tools to check the revision. Sefaria Texts and five public Sefaria Developers documentation tools are available. Personal keys, local browser setup, arbitrary API requests and URL-based manuscript image downloads are excluded from the cloud bridge.
+The [Sites template](https://github.com/alexsosn/Agora-Cloud/tree/main/sites) uses the signed gateway for all eight tools. The server pins [Agora 1.3.0](https://github.com/alexsosn/Agora/releases/tag/v1.3.0) at [89f566e](https://github.com/alexsosn/Agora/commit/89f566e7aaeee1fe72eadad4b9870f193e53032b). The desktop catalog lists 22 plugins. UgaritOCR runs locally and is outside the cloud bridge. Use agora_tools to check the revision. Sefaria Texts and five public Sefaria Developers documentation tools are available. Personal keys, local browser setup, arbitrary API requests and URL-based manuscript image downloads are excluded from the cloud bridge.
 
 ## Gothic in Agora
 

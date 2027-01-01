@@ -96,7 +96,7 @@ export async function streamable(
     {
       protocolVersion: '2025-11-25',
       capabilities: {},
-      clientInfo: { name: 'Agora Cloud', version: '1.2.0' },
+      clientInfo: { name: 'Agora Cloud', version: '1.3.0' },
     },
     1,
   )

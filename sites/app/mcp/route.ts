@@ -24,7 +24,7 @@ export async function handle(req: Request, hostname?: string, key?: string) {
   id = m.id
   const p = m.params || {},
     capabilities = { tools: {} },
-    serverInfo = { name: 'Agora Cloud', version: '1.2.0' }
+    serverInfo = { name: 'Agora Cloud', version: '1.3.0' }
   switch (m.method) {
     case 'server/discover':
       return reply({ supportedVersions: versions, capabilities, serverInfo })
