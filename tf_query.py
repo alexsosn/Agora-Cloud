@@ -11,7 +11,6 @@ SPECS = {
     "cuc": ("DT-UCPH/cuc", "0.5.0", "d267e2c13329809ed5b9de6e0e71788b3eddbc30"),
     "bhsa": ("ETCBC/bhsa", "2021", "f69b43c53344ab42d3f62f1cb4088632da896d4d"),
     "peshitta": ("ETCBC/peshitta", "0.2", "9850f5addade26f681334aa475570bef9b0b440a"),
-    "gothic": ("alexsosn/Gothic-TF", "ud-1.0", "710984b4a043c25c69e2f3187daebcb0918db230"),
     "dss": ("ETCBC/dss", "2.0.10", "10eef762bdad862305947e17e8c34b29c0a86604"),
     "sp": ("DT-UCPH/sp", "7.5.1", "eec6ab2249bea5a7e96a2e51c42de64fd0579f2a"),
     "extrabiblical": ("ETCBC/extrabiblical", "0.2", "9a56288e6777bad6328856acf055c780e65dd5d9"),
@@ -22,9 +21,8 @@ SPECS = {
 
 def source(corpus):
     repo, version, revision = SPECS[corpus]
-    license = {"gothic": "CC BY-NC-SA 3.0"}.get(corpus, "CC BY-NC 4.0")
     return dict(corpus=corpus, repository="https://github.com/" + repo, version=version,
-                revision=revision, license=license, path="tf/" + version)
+                revision=revision, license="CC BY-NC 4.0", path="tf/" + version)
 
 
 def acquire(corpus):

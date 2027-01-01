@@ -5,8 +5,6 @@ import json
 import os
 from pathlib import Path
 import signal
-import shutil
-import tempfile
 import sys
 import time
 from contextlib import asynccontextmanager
@@ -18,8 +16,8 @@ from mcp.types import CallToolResult, TextContent, Tool
 from tf_query import SPECS, source
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "1.2.0"
-REV = "efb442d7df4ef7edca5e830cf604a370af33b211"
+VERSION = "1.2.0+gothic.e13059a"
+REV = "e13059a571dde56cb519e80fb321203684a1673b"
 ALLOW = json.loads((ROOT / "agora/tools.json").read_text())
 CONTEXT = {"gothic","bhsa","cuc","peshitta","dss","targum","sp","extrabiblical","syriac",
            "TLHdig-TF","pseudepigrapha","aleppo","quran","nena_tf","Nestle1904GBI","tischendorf_tf"}
@@ -84,27 +82,6 @@ async def plugin_root():
             (root/".ready").touch()
     return root/"plugins"
 
-def cloud_catalog(plugin, directory):
-    """Extend the release catalog for this process without modifying the checkout."""
-    resources = Path(directory) / "resources"
-    shutil.copytree(plugin / "resources", resources)
-    gothic = source("gothic")
-    entry = {
-        "id": "gothic", "name": "UD Gothic-PROIEL (Gothic-TF)",
-        "plugin": "context-fabric", "provider": "context-fabric", "kind": "corpus",
-        "languages": ["gothic"], "disciplines": ["digital-philology"],
-        "description": "Gothic New Testament, UD Gothic-PROIEL. Noncommercial research.",
-        "upstream": {"repository": SPECS["gothic"][0], "ref": gothic["revision"],
-                     "tf_path": gothic["path"]},
-        "acquisition": {"strategy": "repository", "lazy": True},
-        "licenses": {"data": gothic["license"], "redistribution": "restricted"},
-        "verification": {"status": "community"},
-    }
-    # JSON objects are YAML flow mappings. Append to the existing resources list.
-    with (resources / "catalog.yaml").open("a", encoding="utf-8") as catalog:
-        catalog.write("\n- " + json.dumps(entry) + "\n")
-
-
 @asynccontextmanager
 async def connect(service):
     if service in ("sefaria", "sefaria-developers"):
@@ -116,15 +93,13 @@ async def connect(service):
     root = await plugin_root()
     if service == "context":
         plugin = root / "context-fabric"
-        with tempfile.TemporaryDirectory(prefix="agora-catalog-") as directory:
-            cloud_catalog(plugin, directory)
-            args = ["run", "--locked", "--project", str(plugin), "--python", "3.13",
-                    "agora-context-fabric-mcp", "--plugin-root", directory]
-            if os.environ.get("AGORA_DATA_ROOT"):
-                args += ["--cache-dir", str(Path(os.environ["AGORA_DATA_ROOT"]) / "context-fabric")]
-            params = StdioServerParameters(command="uv", args=args, env=clean_env())
-            async with stdio_client(params) as streams:
-                yield streams
+        args = ["run", "--locked", "--project", str(plugin), "--python", "3.13",
+                "agora-context-fabric-mcp", "--plugin-root", str(plugin)]
+        if os.environ.get("AGORA_DATA_ROOT"):
+            args += ["--cache-dir", str(Path(os.environ["AGORA_DATA_ROOT"]) / "context-fabric")]
+        params = StdioServerParameters(command="uv", args=args, env=clean_env())
+        async with stdio_client(params) as streams:
+            yield streams
         return
     if service == "sedra":
         args = ["run", "--locked", "--project", str(root / "sedra"), "agora-sedra-mcp"]

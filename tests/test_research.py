@@ -50,8 +50,8 @@ def test_signature(monkeypatch):
 def test_release_directory_and_sefaria_boundary():
     async def check():
         info = (await r.execute("agora_tools", {}, None, [])).structuredContent
-        assert info["agora_version"] == "1.2.0"
-        assert info["agora_revision"] == "efb442d7df4ef7edca5e830cf604a370af33b211"
+        assert info["agora_version"] == "1.2.0+gothic.e13059a"
+        assert info["agora_revision"] == "e13059a571dde56cb519e80fb321203684a1673b"
         assert set(r.ALLOW["sefaria-developers"]) == {
             "search", "fetch", "list-endpoints", "get-endpoint", "search-endpoints"
         }

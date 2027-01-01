@@ -4,7 +4,6 @@ const tfCorpus = z.enum([
   'cuc',
   'bhsa',
   'peshitta',
-  'gothic',
   'dss',
   'sp',
   'targum',

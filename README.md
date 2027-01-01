@@ -13,11 +13,11 @@ Search Text-Fabric corpora, look up Aramaic words in the Comprehensive Aramaic L
 
 The guide covers free ZeroGPU eligibility, duplicating the Gradio Space or uploading from GitHub, creating an owner-only ChatGPT Site and checking which Space handled a query. Use your own Space for personal research. The public Gradio landing page contains documentation only. All research and dictionary calls require gateway authorization.
 
-The [Sites template](https://github.com/alexsosn/Agora-Cloud/tree/main/sites) uses the signed gateway for all eight tools. The server pins [Agora 1.2.0](https://github.com/alexsosn/Agora/releases/tag/v1.2.0). Use agora_tools to check the revision. Sefaria Texts and five public Sefaria Developers documentation tools are available. Personal keys, local browser setup, arbitrary API requests and URL-based manuscript image downloads are excluded from the cloud bridge.
+The [Sites template](https://github.com/alexsosn/Agora-Cloud/tree/main/sites) uses the signed gateway for all eight tools. The server pins [Agora e13059a](https://github.com/alexsosn/Agora/commit/e13059a571dde56cb519e80fb321203684a1673b) based on 1.2.0. Use agora_tools to check the revision. Sefaria Texts and five public Sefaria Developers documentation tools are available. Personal keys, local browser setup, arbitrary API requests and URL-based manuscript image downloads are excluded from the cloud bridge.
 
 ## Gothic in Agora
 
-The Cloud catalog extends the pinned Agora release with [Gothic-TF](https://github.com/alexsosn/Gothic-TF) at revision `710984b4a043c25c69e2f3187daebcb0918db230` (UD Gothic-PROIEL, CC BY-NC-SA 3.0). Cite the source and respect the noncommercial and share-alike terms.
+The bundled Agora Context-Fabric catalog supplies [Gothic-TF](https://github.com/alexsosn/Gothic-TF) (UD Gothic-PROIEL, CC BY-NC-SA 3.0). Use the following calls in place of native `tf_features` and `tf_search` for Gothic. Cite the source and respect the noncommercial and share-alike terms.
 
 Use `agora_call` with service `context` for all three steps.
 
@@ -56,6 +56,6 @@ Keep CAL_API_KEY only in Space secrets. Missing keys disable the three CAL API o
 * Use tf_search for bhsa with `word sp=verb` and features ["lex","vt"].
   Native TF pages are bounded samples in engine order, not a total count.
 * Ask agora_tools for the schema of sedra / lookup_word. Then call it with {"query":"ܡܠܟܐ"}.
-* Native TF datasets: cuc, bhsa, peshitta, gothic, dss, sp, extrabiblical, targum, syriac.
+* Native TF datasets: cuc, bhsa, peshitta, dss, sp, extrabiblical, targum, syriac.
   TLHdig-TF exceeds the native worker memory budget and is experimental via Context-Fabric.
   See the respective upstream projects for citations and data-specific terms.
