@@ -1,26 +1,30 @@
-"""Cloud-only catalog additions use the ordinary Agora resource resolver."""
+"""Cloud uses the unmodified Agora catalog."""
 import asyncio
-import json
+from contextlib import asynccontextmanager
+
 import research
-from tf_query import source
 
 
-def test_catalog_is_temporary_and_revision_pinned(tmp_path):
-    plugin = tmp_path / "plugin"
-    resources = plugin / "resources"
-    resources.mkdir(parents=True)
-    original = resources / "catalog.yaml"
-    contents = "schema_version: 1\nresources:\n- id: cuc\n"
-    original.write_text(contents)
-    output = tmp_path / "runtime"
-    research.cloud_catalog(plugin, output)
-    data = (output / "resources/catalog.yaml").read_text()
-    assert original.read_text() == contents
-    assert data.startswith(contents)
-    entry = json.loads(data.splitlines()[-1].removeprefix("- "))
-    assert entry["id"] == "gothic"
-    assert entry["upstream"]["ref"] == source("gothic")["revision"]
-    assert entry["licenses"]["data"] == "CC BY-NC-SA 3.0"
+def test_context_uses_bundled_catalog(tmp_path, monkeypatch):
+    async def root():
+        return tmp_path
+
+    @asynccontextmanager
+    async def client(params):
+        assert params.args[params.args.index("--plugin-root") + 1] == str(tmp_path / "context-fabric")
+        yield ()
+
+    async def connect():
+        async with research.connect("context"):
+            pass
+
+    monkeypatch.setattr(research, "plugin_root", root)
+    monkeypatch.setattr(research, "stdio_client", client)
+    asyncio.run(connect())
+    assert "gothic" not in research.SPECS
+    for name in ("tf_features", "tf_search"):
+        args = {"corpus": "gothic", "template": "word lemma=frijon"}
+        assert asyncio.run(research.execute(name, args, None, [])).isError
     assert "gothic" in research.CONTEXT
     assert research.NAMES == {"agora_tools", "agora_call", "tf_features", "tf_search"}
 
@@ -35,6 +39,23 @@ def test_gothic_uses_the_same_context_allowlist(monkeypatch):
     assert not asyncio.run(research.execute("agora_call", args, None, [])).isError
     args["arguments"]["source"] = "/tmp"
     assert asyncio.run(research.execute("agora_call", args, None, [])).isError
+
+
+def test_edition_selection_never_accepts_arbitrary_paths_or_revisions(monkeypatch):
+    async def provider(service, name, args):
+        assert (service, name) == ("context", "load_corpus")
+        assert args["resource_id"] == "gothic"
+        assert args["version"] in ("proiel", "wulfila")
+        return research.response({"loaded": True})
+
+    monkeypatch.setattr(research, "provider", provider)
+    for resource, version, error in [
+        ("gothic", "proiel", False), ("gothic", "wulfila", False),
+        ("gothic", "../local", True), ("cuc", "proiel", True), ("gothic", None, True),
+    ]:
+        args = {"service": "context", "tool": "load_corpus",
+                "arguments": {"resource_id": resource, "version": version}}
+        assert asyncio.run(research.execute("agora_call", args, None, [])).isError == error
 
 
 def test_private_projection_kernel():

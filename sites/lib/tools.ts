@@ -4,7 +4,6 @@ const tfCorpus = z.enum([
   'cuc',
   'bhsa',
   'peshitta',
-  'gothic',
   'dss',
   'sp',
   'targum',
@@ -76,7 +75,7 @@ export const registry = [
   [
     'agora_call',
     'Agora tool call',
-    'Run a read-only tool discovered via agora_tools. Pass native arguments as a JSON object. For context call load_corpus with resource_id (e.g. gothic for UD Gothic-PROIEL) before search. For BHSA prefer tf_search. TLHdig-TF via context is experimental. Repeat identical pending requests after 10 seconds.',
+    'Run a read-only tool discovered via agora_tools. Pass native arguments as a JSON object. For context call load_corpus with resource_id (e.g. gothic with optional version proiel or wulfila) before search. For BHSA prefer tf_search. TLHdig-TF via context is experimental. Repeat identical pending requests after 10 seconds.',
     { service, tool: term, arguments: z.record(z.string(), z.unknown()).default({}) },
   ],
 ] as const
