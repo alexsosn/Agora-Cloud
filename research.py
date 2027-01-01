@@ -83,8 +83,46 @@ async def plugin_root():
             (root/".ready").touch()
     return root/"plugins"
 
+PACKAGES = {"ontotf":["ontotf[mcp]==0.2.0rc2","ontotf-mcp"],
+            "perseus":["perseus-mcp==1.1.0","perseus-mcp"],
+            "simtho":["simtho-mcp==0.5.0","simtho-mcp","--live"]}
+SOURCES = {
+    "cdli": ("macayu17/cdli-mcp-server", "fb78bae5f734420bf5c5d4566d331e6d92267a74"),
+    "logeionicon": ("Corykidios/logeionicon_mcp", "26148efd6746c0834e3556514cec18be8471715c"),
+}
+NODE = ["--from", "nodejs-wheel==22.14.0"]
+
+
+async def source_params(service):
+    repo, rev = SOURCES[service]
+    root = Path.home()/".cache"/("agora-"+service+"-"+rev)
+    async with locks.setdefault(service, asyncio.Lock()):
+        if not (root/".ready").exists():
+            root.mkdir(parents=True, exist_ok=True)
+            await run(["git","init","-q"], cwd=root)
+            await run(["git","fetch","--depth","1",f"https://github.com/{repo}.git",rev], cwd=root)
+            await run(["git","checkout","--detach",rev], cwd=root)
+            if service == "cdli":
+                npm = ["uvx", *NODE, "npm"]
+                await run([*npm,"ci","--ignore-scripts","--no-audit","--no-fund"], cwd=root)
+                await run([*npm,"run","build"], cwd=root)
+            (root/".ready").touch()
+    if service == "cdli":
+        args = [*NODE, "node", str(root/"dist/index.js")]
+    else:
+        args = ["--python","3.13","--from","mcp>=1.21,<2","--with","beautifulsoup4>=4.12,<5",
+                "--with","lxml>=5,<7","python","-E","-s",str(root/"logeionicon.py")]
+    return StdioServerParameters(command="uvx",args=args,env=clean_env())
+
+
 @asynccontextmanager
 async def connect(service):
+    if service not in ALLOW:
+        raise ValueError("Unknown provider")
+    if service in SOURCES:
+        async with stdio_client(await source_params(service)) as streams:
+            yield streams
+        return
     if service in ("sefaria", "sefaria-developers"):
         url = ("https://chat.sefaria.org/mcp" if service == "sefaria"
                else "https://developers.sefaria.org/mcp")
@@ -105,12 +143,25 @@ async def connect(service):
     if service == "sedra":
         args = ["run", "--locked", "--project", str(root / "sedra"), "agora-sedra-mcp"]
         cmd = "uv"
-    else:
+    elif service in PACKAGES:
         cmd = "uvx"
-        spec = {"ontotf":["ontotf[mcp]==0.2.0rc2","ontotf-mcp"],
-                "perseus":["perseus-mcp==1.1.0","perseus-mcp"],
-                "simtho":["simtho-mcp==0.5.0","simtho-mcp","--live"]}[service]
-        args = ["--constraint",str(root/service/"runtime-constraints.txt"),"--from",*spec]
+
+        args = ["--constraint",str(root/service/"runtime-constraints.txt"),"--from",*PACKAGES[service]]
+    else:
+        plugin = root / service
+        manifest = json.loads((plugin/".claude-plugin/mcp.json").read_text())
+        config, = manifest.values()
+        if config.get("type") == "http" and config["url"].startswith("https://"):
+            async with streamablehttp_client(config["url"], timeout=30) as (read, write, _):
+                yield read, write
+        elif config.get("command") == "uvx":
+            args = [a.replace("${CLAUDE_PLUGIN_ROOT}", str(plugin)) for a in config["args"]]
+            params = StdioServerParameters(command="uvx", args=args, cwd=plugin, env=clean_env())
+            async with stdio_client(params) as streams:
+                yield streams
+        else:
+            raise ValueError("Unsupported transport")
+        return
     async with stdio_client(StdioServerParameters(command=cmd,args=args,env=clean_env())) as streams:
         yield streams
 

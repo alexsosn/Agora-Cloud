@@ -15,6 +15,12 @@ The guide covers free ZeroGPU eligibility, duplicating the Gradio Space or uploa
 
 The [Sites template](https://github.com/alexsosn/Agora-Cloud/tree/main/sites) uses the signed gateway for all eight tools. The server pins [Agora 1.3.0](https://github.com/alexsosn/Agora/releases/tag/v1.3.0) at [89f566e](https://github.com/alexsosn/Agora/commit/89f566e7aaeee1fe72eadad4b9870f193e53032b). The desktop catalog lists 22 plugins. UgaritOCR runs locally and is outside the cloud bridge. Use agora_tools to check the revision. Sefaria Texts and five public Sefaria Developers documentation tools are available. Personal keys, local browser setup, arbitrary API requests and URL-based manuscript image downloads are excluded from the cloud bridge.
 
+## Finding services
+
+Call `agora_tools` without arguments for the current directory. The server checks every request against [one tool policy](https://github.com/alexsosn/Agora-Cloud/blob/main/agora/tools.json). The Site forwards service IDs to this fixed gateway. New services do not require a Site update. Remote providers receive the arguments you submit and can impose shared quotas.
+
+For example, ask `phi-greek-inscriptions` for `list_regions`, `cdli` for `get_periods` or `logeionicon` for `lookup` with `{"word":"λόγος"}`. Source-based services build on first use. If the response is pending, repeat the same request after ten seconds. Personal favorites, refresh actions, arbitrary IIIF URLs and local scans stay outside Cloud.
+
 ## Gothic in Agora
 
 The bundled Agora Context-Fabric catalog supplies [Gothic-TF](https://github.com/alexsosn/Gothic-TF) with UD Gothic-PROIEL (CC BY-NC-SA 3.0), PROIEL (CC BY-NC-SA 4.0) and Project Wulfila (original noncommercial attribution terms). Use the following calls in place of native `tf_features` and `tf_search` for Gothic. Cite the source and respect the noncommercial and share-alike terms.

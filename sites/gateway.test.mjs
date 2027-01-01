@@ -43,7 +43,7 @@ globalThis.fetch = async (url, o) => {
 assert.deepEqual(await streamable(host, 'test', {}, AbortSignal.timeout(1000)), { content: [] })
 console.log('Gateway checks passed')
 assert.equal((await call('tf_search', { corpus: 'unknown', template: 'word' })).error.code, -32602)
-assert.equal((await call('agora_call', { service: 'custom', tool: 'install' })).error.code, -32602)
+assert.equal((await call('agora_call', { service: 'https://example.org', tool: 'install' })).error.code, -32602)
 assert.equal((await call('cal_lexicon_lookup', {})).error.code, -32602)
 assert.equal((await call('cal_kwic_api', { lemma_key: 'br N' })).result.isError, true)
 const { generateKeyPairSync, verify } = await import('node:crypto')
@@ -93,6 +93,7 @@ assert.equal(summary.services.cal, 41)
 assert.equal(summary.space_host, host)
 assert.equal(nonces.size, 3)
 const signed = (name, args) => rpc('tools/call', {name,arguments:args},key)
+assert.deepEqual((await signed('agora_tools',{service:'future-service'})).result.structuredContent.services,payload.services)
 payload = {service:'context', tool:'load_corpus'}
 assert.deepEqual((await signed('agora_call',{service:'context',tool:'load_corpus',arguments:{resource_id:'gothic'}})).result.structuredContent,payload)
 payload = {tools:['search-endpoints']}

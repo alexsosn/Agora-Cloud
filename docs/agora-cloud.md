@@ -89,7 +89,7 @@ As the owner, install the plugin from the card after publishing. If needed, use 
 
 | Try this in chat | What to check |
 | --- | --- |
-| Use My Agora to call `agora_tools` with no arguments. Show `space_host` and `services` verbatim. | **Your exact hostname** and eight services. This exercises signed MCP. Stop if the host differs. |
+| Use My Agora to call `agora_tools` with no arguments. Show `space_host` and `services` verbatim. | **Your exact hostname** and the services enabled by your Space. This exercises signed MCP. Stop if the host differs. |
 | Call `agora_call` for service `context`, tool `load_corpus` with `{"resource_id":"gothic"}`, then `search` with `{"corpus":"gothic","template":"word lemma=frijon","limit":2}`. | Verify that Context-Fabric returns Gothic matches. |
 | Call `tf_search` with corpus `cuc`, template `word g_cons=bʿl`, features `["g_cons"]`, limit 1. | The pinned CUC revision gives `bʿl` at KTU 1.4 VIII 33. A page of hits is not a total count. |
 | Call `cal_lexicon_lookup` with query `br` and lemma_key `br N`. | Look for “son” and cite the Comprehensive Aramaic Lexicon. No personal API key is needed. |

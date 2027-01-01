@@ -1,5 +1,5 @@
 import { z } from 'zod/v4'
-const service = z.enum(['cal', 'sedra', 'simtho', 'perseus', 'ontotf', 'context', 'sefaria', 'sefaria-developers'])
+const service = z.string().regex(/^[a-z][a-z0-9-]{0,63}$/).describe("Service ID returned by agora_tools")
 const tfCorpus = z.enum([
   'cuc',
   'bhsa',

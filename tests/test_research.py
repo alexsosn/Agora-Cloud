@@ -61,3 +61,22 @@ def test_release_directory_and_sefaria_boundary():
             result = await r.execute("agora_call", {"service":"sefaria-developers","tool":name}, None, [])
             assert result.isError
     asyncio.run(check())
+
+
+def test_cloud_policy(monkeypatch):
+    async def unreachable(*args):
+        raise AssertionError("Disallowed calls must not reach a provider")
+    monkeypatch.setattr(r, "provider", unreachable)
+    async def check():
+        info = (await r.execute("agora_tools", {}, None, [])).structuredContent
+        assert set(info["services"]) == set(r.SERVICE["enum"])
+        for service, name in [("logeionicon","favorites"),("vesuvius-radar","check_now"),
+                              ("iiif-mcp","iiif-image-fetch"),("unknown","search"),
+                              ("cdli","cqp_query"),("pyaegean","library_setup_plan")]:
+            assert (await r.execute("agora_call", {"service":service,"tool":name},None,[])).isError
+        assert "lookup" in r.ALLOW["logeionicon"]
+        assert "get_periods" in r.ALLOW["cdli"]
+        assert "list_views" in r.ALLOW["vesuvius-radar"]
+        for service, names in r.ALLOW.items():
+            assert names and len(names) == len(set(names))
+    asyncio.run(check())
