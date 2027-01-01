@@ -5,6 +5,8 @@ import json
 import os
 from pathlib import Path
 import signal
+import shutil
+import tempfile
 import sys
 import time
 from contextlib import asynccontextmanager
@@ -19,7 +21,7 @@ ROOT = Path(__file__).resolve().parent
 VERSION = "1.2.0"
 REV = "efb442d7df4ef7edca5e830cf604a370af33b211"
 ALLOW = json.loads((ROOT / "agora/tools.json").read_text())
-CONTEXT = {"bhsa","cuc","peshitta","dss","targum","sp","extrabiblical","syriac",
+CONTEXT = {"gothic","bhsa","cuc","peshitta","dss","targum","sp","extrabiblical","syriac",
            "TLHdig-TF","pseudepigrapha","aleppo","quran","nena_tf","Nestle1904GBI","tischendorf_tf"}
 SERVICE = {"type":"string","enum":list(ALLOW)}
 STRING = {"type":"string"}
@@ -28,35 +30,7 @@ def tool(name, desc, fields, required=()):
     return Tool(name=name,description=desc,inputSchema=dict(type="object",properties=fields,
                 required=list(required),additionalProperties=False))
 
-# Keep Gothic tools behind the same signed MCP boundary as native TF.
-_GOTHIC = {"type": "string", "enum": ["gothic"]}
-_INDEX = {"type": "integer", "minimum": 1, "maximum": 9999}
-_PAGE = {"limit": {"type": "integer", "minimum": 1, "maximum": 100},
-         "offset": {"type": "integer", "minimum": 0, "maximum": 10000000}}
-GOTHIC = {
-    "list_corpora": tool("list_corpora", "List native corpora.", {}),
-    "describe_features": tool("describe_features", "Inspect Gothic features.", {"corpus": _GOTHIC}),
-    "get_passage": tool("get_passage", "Retrieve a Gothic verse.",
-        {"book": STRING, "chapter": _INDEX, "verse": _INDEX, "corpus": _GOTHIC},
-        ["book", "chapter", "verse"]),
-    "search_lemma": tool("search_lemma", "Search Gothic lemmas.",
-        {"lemma": STRING, "corpus": _GOTHIC, **_PAGE}, ["lemma"]),
-    "lemma_frequency": tool("lemma_frequency", "Count Gothic lemmas.",
-        {"lemma": STRING, "corpus": _GOTHIC}, ["lemma"]),
-    "lemma_collocations": tool("lemma_collocations", "Find neighboring lemmas.",
-        {"lemma": STRING, "corpus": _GOTHIC, "limit": _PAGE["limit"],
-         "window": {"type": "integer", "minimum": 1, "maximum": 10}}, ["lemma"]),
-    "morphological_search": tool("morphological_search", "Search Gothic morphology.",
-        {"lemma": STRING, "word": STRING, "upos": STRING, "feature": STRING,
-         "value": STRING, "corpus": _GOTHIC, **_PAGE}),
-}
-
 PRIVATE = [
-    *GOTHIC.values(),
-    tool("similar_passages","Rank Gothic verses by lexical, latent or hybrid similarity.",
-         {"book":STRING,"chapter":{"type":"integer","minimum":1},"verse":{"type":"integer","minimum":1},
-          "corpus":{"type":"string","enum":["gothic"]},"limit":{"type":"integer","minimum":1,"maximum":25},
-          "mode":{"type":"string","enum":["hybrid","lexical","latent"]}},["book","chapter","verse"]),
     tool("agora_tools","List services or supply service and optional tool to get its native schema.",
          {"service":SERVICE,"tool":STRING}),
     tool("agora_call","Run an allowed native Agora tool using its original arguments.",
@@ -110,6 +84,27 @@ async def plugin_root():
             (root/".ready").touch()
     return root/"plugins"
 
+def cloud_catalog(plugin, directory):
+    """Extend the release catalog for this process without modifying the checkout."""
+    resources = Path(directory) / "resources"
+    shutil.copytree(plugin / "resources", resources)
+    gothic = source("gothic")
+    entry = {
+        "id": "gothic", "name": "UD Gothic-PROIEL (Gothic-TF)",
+        "plugin": "context-fabric", "provider": "context-fabric", "kind": "corpus",
+        "languages": ["gothic"], "disciplines": ["digital-philology"],
+        "description": "Gothic New Testament, UD Gothic-PROIEL. Noncommercial research.",
+        "upstream": {"repository": SPECS["gothic"][0], "ref": gothic["revision"],
+                     "tf_path": gothic["path"]},
+        "acquisition": {"strategy": "repository", "lazy": True},
+        "licenses": {"data": gothic["license"], "redistribution": "restricted"},
+        "verification": {"status": "community"},
+    }
+    # JSON objects are YAML flow mappings. Append to the existing resources list.
+    with (resources / "catalog.yaml").open("a", encoding="utf-8") as catalog:
+        catalog.write("\n- " + json.dumps(entry) + "\n")
+
+
 @asynccontextmanager
 async def connect(service):
     if service in ("sefaria", "sefaria-developers"):
@@ -119,15 +114,20 @@ async def connect(service):
             yield read, write
         return
     root = await plugin_root()
-    if service in ("context","sedra"):
-        path = str(root/("context-fabric" if service=="context" else "sedra"))
-        args = ["run","--locked","--project",path]
-        if service=="context":
-            args += ["--python","3.13","agora-context-fabric-mcp","--plugin-root",path]
+    if service == "context":
+        plugin = root / "context-fabric"
+        with tempfile.TemporaryDirectory(prefix="agora-catalog-") as directory:
+            cloud_catalog(plugin, directory)
+            args = ["run", "--locked", "--project", str(plugin), "--python", "3.13",
+                    "agora-context-fabric-mcp", "--plugin-root", directory]
             if os.environ.get("AGORA_DATA_ROOT"):
                 args += ["--cache-dir", str(Path(os.environ["AGORA_DATA_ROOT"]) / "context-fabric")]
-        else:
-            args += ["agora-sedra-mcp"]
+            params = StdioServerParameters(command="uv", args=args, env=clean_env())
+            async with stdio_client(params) as streams:
+                yield streams
+        return
+    if service == "sedra":
+        args = ["run", "--locked", "--project", str(root / "sedra"), "agora-sedra-mcp"]
         cmd = "uv"
     else:
         cmd = "uvx"
@@ -173,19 +173,6 @@ async def provider(service, name, args):
     return await future
 
 async def execute(name, a, cal, cal_tools):
-    if name in GOTHIC:
-        import app
-        if name == "list_corpora":
-            datasets = {k: source(k) for k in SPECS}
-            datasets["gothic"] = {**app.corpora()["gothic"], **datasets["gothic"]}
-            return response(datasets)
-        async with locks.setdefault("gothic", asyncio.Lock()):
-            raw = await asyncio.to_thread(getattr(app, name), **a)
-        return response(json.loads(raw))
-    if name == "similar_passages":
-        from app import similar_passages
-        async with locks.setdefault("similarity", asyncio.Lock()):
-            return response(json.loads(await asyncio.to_thread(similar_passages, **a)))
     if name.startswith("tf_"):
         if name=="tf_features" and "corpus" not in a:
             return response({"corpora":[source(k) for k in SPECS]})

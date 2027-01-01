@@ -24,7 +24,6 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install --index-url https://download.pytorch.org/whl/cpu torch==2.13.0
       - run: pip install -r requirements.txt pytest
       - run: python -m pytest -q
       - run: python -m tests.smoke_host
@@ -66,7 +65,8 @@ jobs:
               repo_id=repo,
               repo_type="space",
               folder_path=".",
-              allow_patterns=["agora/reference-space.txt", "LICENSE", "README.md", "app.py", "engine.py", "requirements.txt", "agora_bridge.py", "research.py", "tf_query.py", "agora/tools.json", "agora/cal-constraints.txt"],
+              allow_patterns=["agora/reference-space.txt", "LICENSE", "README.md", "app.py", "requirements.txt", "agora_bridge.py", "research.py", "tf_query.py", "agora/tools.json", "agora/cal-constraints.txt"],
+              delete_patterns=["engine.py"],
               commit_message="Deploy Agora Cloud from GitHub",
           )
           PY

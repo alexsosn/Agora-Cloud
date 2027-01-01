@@ -41,7 +41,8 @@ async def main():
                 async with ClientSession(read, write) as session:
                     await session.initialize()
                     names = {t.name for t in (await session.list_tools()).tools}
-                    assert {"cal_lexicon_lookup", "agora_tools", "get_passage", "similar_passages"} <= names
+                    assert {"cal_lexicon_lookup", "agora_tools", "agora_call", "tf_search"} <= names
+                    assert not {"similar_passages", "get_passage"} & names
                     directory = await session.call_tool("agora_tools", {})
                     assert directory.structuredContent["services"]["sefaria-developers"] == 5
                     result = await session.call_tool("cal_lexicon_lookup", {"query":"br", "lemma_key":"br N"})

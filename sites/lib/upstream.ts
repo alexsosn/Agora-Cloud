@@ -128,10 +128,5 @@ export async function query(
     data.space_host = hostname
     result.content = [{ type: 'text', text: JSON.stringify(data) }]
   }
-  if (name === 'list_corpora' && !data?.gothic) throw Error('Missing metadata')
-  if (['get_passage','describe_features','similar_passages','search_lemma','lemma_frequency',
-       'morphological_search','lemma_collocations'].includes(name) && data?.status !== 'pending' &&
-      (data?.source?.corpus !== 'gothic' || !data.source.revision))
-    throw Error('Missing provenance')
   return result
 }

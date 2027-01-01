@@ -15,7 +15,10 @@ async function rpc(method, params = {}, signingKey) {
 }
 const call = (name, args) => rpc('tools/call', { name, arguments: args })
 assert.ok((await rpc('server/discover')).result.capabilities.tools)
-assert.equal((await rpc('tools/list')).result.tools.length, 16)
+assert.deepEqual((await rpc('tools/list')).result.tools.map(t => t.name), [
+  'tf_search', 'tf_features', 'cal_lexicon_lookup', 'cal_token_analysis_api',
+  'cal_kwic_api', 'cal_colloc_api', 'agora_tools', 'agora_call',
+])
 for (const [name, args] of [
   ['cal', {}],
   ['get_passage', { book: 'JOHN', chapter: '16', verse: 27 }],
@@ -24,8 +27,6 @@ for (const [name, args] of [
   ['morphological_search', {}],
 ])
   assert.equal((await call(name, args)).error.code, -32602)
-const passage = () => call('get_passage', { book: 'JOHN', chapter: 16, verse: 27 })
-assert.ok((await passage()).result.isError)
 globalThis.fetch = async (url, o) => {
   const { id } = JSON.parse(o.body)
   if (id === 1)
@@ -41,9 +42,6 @@ globalThis.fetch = async (url, o) => {
 }
 assert.deepEqual(await streamable(host, 'test', {}, AbortSignal.timeout(1000)), { content: [] })
 console.log('Gateway checks passed')
-const ref = { book: 'MARK', chapter: 1, verse: 3 }
-assert.ok((await call('similar_passages', { ...ref, mode: 'unknown' })).error)
-assert.ok((await call('similar_passages', { ...ref, limit: 26 })).error)
 assert.equal((await call('tf_search', { corpus: 'unknown', template: 'word' })).error.code, -32602)
 assert.equal((await call('agora_call', { service: 'custom', tool: 'install' })).error.code, -32602)
 assert.equal((await call('cal_lexicon_lookup', {})).error.code, -32602)
@@ -95,12 +93,8 @@ assert.equal(summary.services.cal, 41)
 assert.equal(summary.space_host, host)
 assert.equal(nonces.size, 3)
 const signed = (name, args) => rpc('tools/call', {name,arguments:args},key)
-for (const name of ['get_passage','similar_passages']) {
-  payload = {source:{corpus:'gothic',revision:'test'},hits:[]}
-  assert.deepEqual((await signed(name,ref)).result.structuredContent,payload)
-  payload = {}
-  assert.ok((await signed(name,ref)).result.isError)
-}
+payload = {service:'context', tool:'load_corpus'}
+assert.deepEqual((await signed('agora_call',{service:'context',tool:'load_corpus',arguments:{resource_id:'gothic'}})).result.structuredContent,payload)
 payload = {tools:['search-endpoints']}
 assert.deepEqual((await signed('agora_tools',{service:'sefaria-developers'})).result.structuredContent,payload)
 console.log('Signed requests and private tool validation passed')

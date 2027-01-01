@@ -50,11 +50,6 @@ export async function handle(req: Request, hostname?: string, key?: string) {
   const a = parsed.data as Record<string, unknown>
   if (p.name === 'cal_lexicon_lookup' && !a.lemma_key && !a.query)
     return err(-32602, 'Provide query or lemma_key.')
-  if (
-    p.name === 'morphological_search' &&
-    (!(a.word || a.lemma || a.upos || a.feature) || !!a.feature !== !!a.value)
-  )
-    return err(-32602, 'Supply a filter and pair feature with value.')
   try {
     if (!hostname) throw Error('Missing AGORA_SPACE_HOST')
     const data = await query(c.tool.name, a, hostname, key)

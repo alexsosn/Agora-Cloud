@@ -1,10 +1,4 @@
 import { z } from 'zod/v4'
-const corpus = z.literal('gothic').default('gothic'),
-  lemma = z.string().min(1).max(256),
-  optional = z.string().max(256).default(''),
-  index = z.number().int().positive().max(9999),
-  limit = z.number().int().min(1).max(100).default(30),
-  offset = z.number().int().min(0).max(10000000).default(0)
 const service = z.enum(['cal', 'sedra', 'simtho', 'perseus', 'ontotf', 'context', 'sefaria', 'sefaria-developers'])
 const tfCorpus = z.enum([
   'cuc',
@@ -25,7 +19,7 @@ const scope = {
   include_variants: z.boolean().default(true),
   page: z.number().int().positive().default(1),
 }
-const extra = [
+export const registry = [
   [
     'tf_search',
     'Text-Fabric search',
@@ -82,88 +76,14 @@ const extra = [
   [
     'agora_call',
     'Agora tool call',
-    'Run a read-only tool discovered via agora_tools. Pass native arguments as a JSON object. For context call load_corpus with resource_id before search. For BHSA prefer tf_search. TLHdig-TF via context is experimental. Repeat identical pending requests after 10 seconds.',
+    'Run a read-only tool discovered via agora_tools. Pass native arguments as a JSON object. For context call load_corpus with resource_id (e.g. gothic for UD Gothic-PROIEL) before search. For BHSA prefer tf_search. TLHdig-TF via context is experimental. Repeat identical pending requests after 10 seconds.',
     { service, tool: term, arguments: z.record(z.string(), z.unknown()).default({}) },
-  ],
-] as const
-export const registry = [
-  ...extra,
-  [
-    'get_passage',
-    'Passage lookup',
-    'Gothic only. Retrieve tokens and lemmas at a canonical reference.',
-    { book: z.string().regex(/^[A-Za-z0-9_]{1,24}$/), chapter: index, verse: index, corpus },
-  ],
-  [
-    'similar_passages',
-    'Similar passages',
-    'Find parallel Gothic verses. Hybrid combines lemma TF-IDF (65%) and latent semantic analysis (35%). Lexical runs without GPU. Scores are not probabilities.',
-    {
-      book: z.string().regex(/^[A-Za-z0-9_]{1,24}$/),
-      chapter: index,
-      verse: index,
-      corpus,
-      limit: z.number().int().min(1).max(25).default(10),
-      mode: z.enum(['hybrid', 'lexical', 'latent']).default('hybrid'),
-    },
-  ],
-  [
-    'search_lemma',
-    'Lemma search',
-    'Gothic exact lemma concordance with references and pagination.',
-    { lemma, corpus, limit, offset },
-  ],
-  [
-    'lemma_frequency',
-    'Lemma frequency',
-    'Count Gothic lemma occurrences by book with token denominators.',
-    { lemma, corpus },
-  ],
-  [
-    'morphological_search',
-    'Morphological search',
-    'Search Gothic tokens by exact lemma, form, POS and optional TF feature.',
-    {
-      lemma: optional,
-      word: optional,
-      upos: optional,
-      feature: optional,
-      value: optional,
-      corpus,
-      limit,
-      offset,
-    },
-  ],
-  [
-    'lemma_collocations',
-    'Collocations',
-    'Count neighboring Gothic lemmas in a bounded window within each verse.',
-    { lemma, corpus, window: z.number().int().min(1).max(10).default(3), limit },
-  ],
-  [
-    'describe_features',
-    'Corpus features',
-    'Inspect Gothic features and node types. For other corpora call tf_features.',
-    { corpus },
-  ],
-  [
-    'list_corpora',
-    'Corpus list',
-    'List native Text-Fabric corpora, source revisions and licenses. Search with tf_search.',
-    {},
   ],
 ] as const
 export const catalog = registry.map(([name, title, description, fields]) => {
   const schema = z.object(fields).strict()
   const inputSchema = z.toJSONSchema(schema, { io: 'input', target: 'draft-7' }) as any
   delete inputSchema.$schema
-  if (name === 'morphological_search')
-    Object.assign(inputSchema, {
-      anyOf: ['lemma', 'word', 'upos', 'feature'].map((k) => ({
-        required: [k],
-        properties: { [k]: { minLength: 1 } },
-      })),
-    })
   return {
     schema,
     tool: {
