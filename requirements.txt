@@ -5,3 +5,5 @@ uv
 uvicorn
 huggingface_hub<1
 cryptography>=43
+spaces==0.52.1
+torch>=2.8,<=2.13.0
