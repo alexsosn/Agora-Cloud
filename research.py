@@ -16,11 +16,12 @@ from mcp.types import CallToolResult, TextContent, Tool
 from tf_query import SPECS, source
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "1.2.0+gothic.e13059a"
-REV = "e13059a571dde56cb519e80fb321203684a1673b"
+VERSION = "1.2.0+gothic.6a5242a"
+REV = "6a5242a8c5020883ab2f81b9259bec89afe1f174"
 ALLOW = json.loads((ROOT / "agora/tools.json").read_text())
 CONTEXT = {"gothic","bhsa","cuc","peshitta","dss","targum","sp","extrabiblical","syriac",
            "TLHdig-TF","pseudepigrapha","aleppo","quran","nena_tf","Nestle1904GBI","tischendorf_tf"}
+EDITION_OPTIONS = {"gothic": ("proiel", "wulfila")}
 SERVICE = {"type":"string","enum":list(ALLOW)}
 STRING = {"type":"string"}
 CORPUS = {"type":"string","enum":list(SPECS)}
@@ -173,13 +174,22 @@ async def execute(name, a, cal, cal_tools):
             return response({"error":"Tool not currently available"},True)
         data = found.model_dump(exclude_none=True)
         if target=="load_corpus":
-            data["inputSchema"]={"type":"object","properties":{"resource_id":{"type":"string","enum":sorted(CONTEXT)}},
-                                 "required":["resource_id"],"additionalProperties":False}
+            choices = [{"properties": {"resource_id": {"enum": sorted(CONTEXT)}}}]
+            choices.extend({"properties": {"resource_id": {"const": key}, "version": {"enum": list(values)}}}
+                           for key, values in EDITION_OPTIONS.items())
+            data["inputSchema"] = {"type": "object", "required": ["resource_id"], "oneOf": [
+                {**choice, "additionalProperties": False,
+                 "required": list(choice["properties"])} for choice in choices
+            ]}
         return response({"service":service,"tool":data})
     if not target or not isinstance(args,dict) or args.get("export_tsv") or args.get("max_override"):
         return response({"error":"Only read-only queries are allowed"},True)
-    if target=="load_corpus" and (set(args)!={"resource_id"} or args["resource_id"] not in CONTEXT):
-        return response({"error":"Supply only an approved resource_id","allowed":sorted(CONTEXT)},True)
+    if target == "load_corpus":
+        key = args.get("resource_id")
+        if (not isinstance(key, str) or key not in CONTEXT
+                or set(args) - {"resource_id", "version"}
+                or ("version" in args and args["version"] not in EDITION_OPTIONS.get(key, ()))):
+            return response({"error": "Unsupported resource or edition", "allowed": sorted(CONTEXT)}, True)
     if service=="cal":
         return await cal(target,args)
     result = await provider(service,target,args)

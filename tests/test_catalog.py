@@ -41,6 +41,23 @@ def test_gothic_uses_the_same_context_allowlist(monkeypatch):
     assert asyncio.run(research.execute("agora_call", args, None, [])).isError
 
 
+def test_edition_selection_never_accepts_arbitrary_paths_or_revisions(monkeypatch):
+    async def provider(service, name, args):
+        assert (service, name) == ("context", "load_corpus")
+        assert args["resource_id"] == "gothic"
+        assert args["version"] in ("proiel", "wulfila")
+        return research.response({"loaded": True})
+
+    monkeypatch.setattr(research, "provider", provider)
+    for resource, version, error in [
+        ("gothic", "proiel", False), ("gothic", "wulfila", False),
+        ("gothic", "../local", True), ("cuc", "proiel", True), ("gothic", None, True),
+    ]:
+        args = {"service": "context", "tool": "load_corpus",
+                "arguments": {"resource_id": resource, "version": version}}
+        assert asyncio.run(research.execute("agora_call", args, None, [])).isError == error
+
+
 def test_private_projection_kernel():
     import app
     import numpy as np
