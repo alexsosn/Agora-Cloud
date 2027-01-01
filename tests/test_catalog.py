@@ -35,3 +35,14 @@ def test_gothic_uses_the_same_context_allowlist(monkeypatch):
     assert not asyncio.run(research.execute("agora_call", args, None, [])).isError
     args["arguments"]["source"] = "/tmp"
     assert asyncio.run(research.execute("agora_call", args, None, [])).isError
+
+
+def test_private_projection_kernel():
+    import app
+    import numpy as np
+    matrix = np.eye(150, dtype=np.float32)
+    result = app.latent_vectors(matrix, "cpu")
+    assert result.shape == (150, 128)
+    assert np.isfinite(result).all()
+    assert "project_on_device" not in research.NAMES
+    assert "similar_passages" not in research.NAMES

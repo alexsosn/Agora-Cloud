@@ -1,4 +1,28 @@
+import spaces
 import gradio as gr
+
+
+# The reference Space is provisioned for ZeroGPU. Keep its numerical
+# projection kernel independent of corpora and out of both tool catalogs.
+@spaces.GPU(duration=20)
+def project_on_device(matrix):
+    import torch
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    return latent_vectors(matrix, device), device
+
+
+def latent_vectors(matrix, device):
+    """Randomized truncated SVD with a fixed seed, projected onto the learned axes."""
+    import torch
+    with torch.inference_mode(), torch.random.fork_rng(devices=[0] if device == "cuda" else []):
+        if device == "cuda":
+            torch.cuda.manual_seed(42)
+        else:
+            torch.random.default_generator.manual_seed(42)
+        x = torch.as_tensor(matrix, device=device)
+        _, _, axes = torch.svd_lowrank(x, q=144, niter=4)
+        return torch.nn.functional.normalize(x @ axes[:, :128], dim=1).cpu().numpy()
+
 
 with gr.Blocks() as demo:
     gr.Markdown("# Agora Cloud\nPrivate research gateway. [Run your own server](https://github.com/alexsosn/Agora-Cloud).")
