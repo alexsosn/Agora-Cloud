@@ -13,28 +13,21 @@ Search Text-Fabric corpora, look up Aramaic words in the Comprehensive Aramaic L
 
 The guide covers free ZeroGPU eligibility, duplicating the Gradio Space or uploading from GitHub, creating an owner-only ChatGPT Site and checking which Space handled a query. Use your own Space for personal research. The public Gradio landing page contains documentation only. All research and dictionary calls require gateway authorization.
 
-The [Sites template](https://github.com/alexsosn/Agora-Cloud/tree/main/sites) is being migrated to the authenticated gateway; legacy Gradio tool bindings must be removed before deployment. The Gothic similarity tool uses UD Gothic-PROIEL ([Gothic-TF](https://github.com/alexsosn/Gothic-TF), CC BY-NC-SA 3.0, noncommercial research). No Greek word alignment is implied by the UD layer. For other corpora start with `tf_features` and `tf_search`. Check the source revision, citation requirements and license for each dataset.
+The [Sites template](https://github.com/alexsosn/Agora-Cloud/tree/main/sites) uses the signed gateway for all eight tools. The server pins [Agora 1.2.0](https://github.com/alexsosn/Agora/releases/tag/v1.2.0). Use agora_tools to check the revision. Sefaria Texts and five public Sefaria Developers documentation tools are available. Personal keys, local browser setup, arbitrary API requests and URL-based manuscript image downloads are excluded from the cloud bridge.
 
-## Find parallel verses (authenticated MCP)
+## Gothic in Agora
 
-Call `similar_passages("MARK", 1, 3, "gothic", 10, "hybrid")`. Results exclude
-the query verse and include references, text, shared lemmas, component scores
-and corpus revision. The limit is 1–25. Missing references return found=false.
-Only surviving UD material can match. Verse boundaries and fragments can affect ranks.
+The Cloud catalog extends the pinned Agora release with [Gothic-TF](https://github.com/alexsosn/Gothic-TF) at revision `710984b4a043c25c69e2f3187daebcb0918db230` (UD Gothic-PROIEL, CC BY-NC-SA 3.0). Cite the source and respect the noncommercial and share-alike terms.
 
-* lexical uses cosine on L2-normalized sublinear TF × smoothed IDF for
-  NOUN, PROPN, ADJ, ADV, VERB and NUM lemmas. This mode needs no GPU.
-* latent uses cosine after projection onto 128 latent semantic axes inferred
-  from that same matrix by randomized SVD (seed 42, q=144, four iterations).
-  The first projection uses ZeroGPU when hosted and is cached per process and
-  corpus revision. If GPU allocation fails, the same projection is computed on CPU. The projection_device field records cuda, cpu or cpu_fallback.
-* hybrid uses 65% lexical and 35% latent score. These are exploratory weights.
-  Shared lemmas are sorted by lexical contribution. The latent component can
-  retrieve verses without shared lemmas. A high score is not evidence by
-  itself of a quotation, translation dependence, or equivalent meaning.
+Use `agora_call` with service `context` for all three steps.
 
-For local CPU testing install a supported CPU torch wheel first, then
-`pip install -r requirements.txt pytest` and `python -m pytest -q`.
+1. `list_available_corpora` with `{"query":"gothic"}`.
+2. `load_corpus` with `{"resource_id":"gothic"}`.
+3. `search` with `{"corpus":"gothic","template":"word lemma=frijon","limit":5}`.
+
+The same pinned dataset is available to the generic `tf_features` and `tf_search` tools.
+
+For local testing run `pip install -r requirements.txt pytest` and `python -m pytest -q`.
 
 ## Private Agora gateway
 

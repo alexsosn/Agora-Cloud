@@ -4,7 +4,7 @@
 
 You can run corpus searches in ChatGPT using your own Hugging Face account. You need a browser, a Hugging Face account and permission to publish a private ChatGPT Site with a plugin. No local Python installation, GitHub fork or CAL key is needed for the first search.
 
-Your ChatGPT plugin calls your private Site. The Site sends Gothic requests to **your Space** over Gradio and signs requests to its MCP bridge for Text-Fabric, CAL and the other Agora services. Your copy has its own queue and caches. Queries may reach external providers, which still enforce their own limits and terms.
+Your ChatGPT plugin calls your private Site. The Site signs requests to the MCP bridge on **your Space** for Gothic, Text-Fabric, CAL and the other Agora services. Your copy has its own queue and caches. Queries may reach external providers, which still enforce their own limits and terms.
 
 ## 1. Check eligibility before creating anything
 
@@ -12,7 +12,7 @@ Your ChatGPT plugin calls your private Site. The Site sends Gothic requests to *
 * **CPU Basic** has no hourly hardware charge. Creating or duplicating a regular compute Space can still require PRO, Team or Enterprise. A static Space cannot run this Python server. See [Spaces overview](https://huggingface.co/docs/hub/spaces-overview). No paid GPU, persistent storage or inference credits are required by this guide.
 * In ChatGPT, check that you can [create a Site](https://help.openai.com/en/articles/20001339-creating-and-using-chatgpt-sites) and [host a plugin](https://help.openai.com/en/articles/20001547-hosting-a-plugin-with-chatgpt-sites). Managed workspaces may restrict either operation.
 
-**Access model.** Use a **public HF Space** and an **owner-only ChatGPT Site**. The Space's Gradio tools and CAL dictionary lookup are public. Anyone with the URL can use those routes and consume resources. The Site's signing key protects the additional MCP operations. A private HF Space would require separate HF authentication, which this template does not implement. Keep the Site private even if you have no CAL key.
+**Access model.** Use a **public HF Space** and an **owner-only ChatGPT Site**. The Space publishes its landing page and Agora version. All research and dictionary calls require a signed request from the Site. A private HF Space would also require separate HF authentication, which this template does not implement.
 
 ## 2. Create the Space
 
@@ -20,12 +20,11 @@ Choose one route. Use a short name such as `my-agora`.
 
 **Fast path.** Open [the author’s Spaces](https://huggingface.co/AlexWalhai#spaces), select **Agora Cloud** and choose **⋯ → Duplicate this Space**. Select your account, a new name, Public, Gradio and the hardware from step 1. Check the hardware before confirming. Skip storage and copied variables. In your copy, open `agora_bridge.py` and look for `AGORA_SITE_PUBLIC_KEY`. If it is absent or the duplicate dialog offers no eligible hardware, use the GitHub route below. The reference link is only a source for copying.
 
-**From the public GitHub repository.** [Create a Space](https://huggingface.co/new-space) under your account, choose Gradio, a blank template, Public and your eligible hardware. Download [Agora Cloud](https://github.com/alexsosn/Agora-Cloud) with **Code → Download ZIP** and extract it. In your Space, open **Files → Add file → Upload files**. Upload these nine files at the paths shown, replacing the starter files. Preserve the `agora/` directory and the YAML header in `README.md`. Commit the upload.
+**From the public GitHub repository.** [Create a Space](https://huggingface.co/new-space) under your account, choose Gradio, a blank template, Public and your eligible hardware. Download [Agora Cloud](https://github.com/alexsosn/Agora-Cloud) with **Code → Download ZIP** and extract it. In your Space, open **Files → Add file → Upload files**. Upload these eight files at the paths shown, replacing the starter files. Preserve the `agora/` directory and the YAML header in `README.md`. Commit the upload.
 
 ```text
 README.md
 app.py
-engine.py
 requirements.txt
 agora_bridge.py
 research.py
@@ -34,11 +33,11 @@ agora/tools.json
 agora/cal-constraints.txt
 ```
 
-The [MIT license](../LICENSE) covers the code. Retain the copyright and license notice with copies. Corpus and provider terms apply separately. For a manual upload, include `LICENSE` alongside the nine runtime files. Keep `sites/` for the next step. The upstream GitHub Actions deployment targets the maintainer's Space and skips forks. You do not need an HF write token in GitHub or ChatGPT.
+The [MIT license](../LICENSE) covers the code. Retain the copyright and license notice with copies. Corpus and provider terms apply separately. For a manual upload, include `LICENSE` alongside the eight runtime files. Keep `sites/` for the next step. The upstream GitHub Actions deployment targets the maintainer's Space and skips forks. You do not need an HF write token in GitHub or ChatGPT.
 
 Wait for **Running**. Open the running app in a separate tab and copy the default **hostname**. For example, from `https://reader-my-agora.hf.space/` copy only `reader-my-agora.hf.space`. Use the actual host shown by HF. The Hub page under `huggingface.co/spaces/…` is a different address.
 
-Open `https://YOUR-HOST/gradio_api/mcp/schema` with that hostname. Look for `get_passage` and `similar_passages`. This checks the public app. You will test the signed route in step 5.
+Open `https://YOUR-HOST/agora/version` and check agora_version and agora_revision. You will test signed tools in step 5.
 
 ## 3. Create a private ChatGPT Site
 
@@ -64,7 +63,7 @@ Never print, log, commit or send the private key to the browser or HF.
 Give me only the PUBLIC key as standard base64 of the raw 32 bytes
 for AGORA_SITE_PUBLIC_KEY. No PEM headers or SPKI wrapper.
 Run node gateway.test.mjs with Node 24, type-check and build. Publish
-privately for me only. Confirm the hostname and 16 tools. Do not use any
+privately for me only. Confirm the hostname and eight tools. Do not use any
 other Space, shared gateway, external MCP connection or placeholder results.
 If private publishing or secret storage is unavailable, stop and tell me.
 ```
@@ -90,17 +89,17 @@ As the owner, install the plugin from the card after publishing. If needed, use 
 
 | Try this in chat | What to check |
 | --- | --- |
-| Use My Agora to call `agora_tools` with no arguments. Show `space_host` and `services` verbatim. | **Your exact hostname** and seven services. This exercises signed MCP. Stop if the host differs. |
-| Call `get_passage` for JOHN 16:27 in gothic. Give the first token and source revision. | The Gradio route returns `found=true`, first token `ak` and a revision. |
+| Use My Agora to call `agora_tools` with no arguments. Show `space_host` and `services` verbatim. | **Your exact hostname** and eight services. This exercises signed MCP. Stop if the host differs. |
+| Call `agora_call` for service `context`, tool `load_corpus` with `{"resource_id":"gothic"}`, then `search` with `{"corpus":"gothic","template":"word lemma=frijon","limit":2}`. | Verify that Context-Fabric returns Gothic matches. |
 | Call `tf_search` with corpus `cuc`, template `word g_cons=bʿl`, features `["g_cons"]`, limit 1. | The pinned CUC revision gives `bʿl` at KTU 1.4 VIII 33. A page of hits is not a total count. |
 | Call `cal_lexicon_lookup` with query `br` and lemma_key `br N`. | Look for “son” and cite the Comprehensive Aramaic Lexicon. No personal API key is needed. |
 
-The template advertises 16 tools, including two for exploring and calling the [Agora](https://github.com/alexsosn/Agora) catalog. A catalog entry does not guarantee that its provider is online. Only `cal_token_analysis_api`, `cal_kwic_api` and `cal_colloc_api` require your CAL key. The public bridge at `/agora/cal/mcp/` lists only `cal_lexicon_lookup` without authentication. ChatGPT uses the **Site's** `/mcp` route.
+The template advertises eight tools, including two for exploring and calling the [Agora](https://github.com/alexsosn/Agora) catalog. A catalog entry does not guarantee that its provider is online. Only `cal_token_analysis_api`, `cal_kwic_api` and `cal_colloc_api` require your CAL key. The public bridge at `/agora/cal/mcp/` lists no tools without authentication. ChatGPT uses the **Site's** `/mcp` route.
 
 ## Troubleshooting and updates
 
-* **Only Gothic works or the signed check fails.** Compare the Site hostname to the default app hostname. Check the public key format and that the Space code contains `AGORA_SITE_PUBLIC_KEY`. Republish after changing Site settings. A successful dictionary lookup alone does not test signing.
+* **The signed check fails.** Compare the Site hostname to the default app hostname. Check the public key format and that the Space code contains `AGORA_SITE_PUBLIC_KEY`. Republish after changing Site settings.
 * **Missing plugin or old tools.** Publish as owner with the MCP capability, connect the plugin and open a fresh chat. If the Site runtime cannot import `cloudflare:workers`, use the indicated starter or adapt the server-side secret binding for that runtime.
 * **Sleeping, timeout or pending.** Open the HF app to wake it and check build/runtime logs. For `pending`, wait ten seconds and repeat the identical call with all arguments unchanged. Restarts clear in-memory jobs. For provider errors, check availability before retrying. Avoid polling failed CAL calls.
-* **Resource limits.** Gothic lexical similarity uses CPU. Latent and hybrid modes can use ZeroGPU with a CPU fallback. Large corpora can exceed memory. TLHdig is experimental through Context-Fabric. Keep queries small and respect each provider's terms. Pause your public Space when you do not want it available.
+* **Resource limits.** Large corpora can exceed memory. TLHdig is experimental through Context-Fabric. Keep queries small and respect each provider's terms. Pause your public Space when you do not want it available.
 * **Updates.** A duplicate is a snapshot. Replace the runtime files from a reviewed revision in your own Space. If the Site template changed, update the four files in your existing Site, keep its identity and secrets, rerun checks and republish privately. Repeat step 5.

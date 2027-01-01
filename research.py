@@ -5,20 +5,23 @@ import json
 import os
 from pathlib import Path
 import signal
+import shutil
+import tempfile
 import sys
 import time
 from contextlib import asynccontextmanager
 
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
-from mcp.client.sse import sse_client
+from mcp.client.streamable_http import streamablehttp_client
 from mcp.types import CallToolResult, TextContent, Tool
 from tf_query import SPECS, source
 
 ROOT = Path(__file__).resolve().parent
-REV = "21ad11614237c98a5e32b8c18086c29d402decd2"
+VERSION = "1.2.0"
+REV = "efb442d7df4ef7edca5e830cf604a370af33b211"
 ALLOW = json.loads((ROOT / "agora/tools.json").read_text())
-CONTEXT = {"bhsa","cuc","peshitta","dss","targum","sp","extrabiblical","syriac",
+CONTEXT = {"gothic","bhsa","cuc","peshitta","dss","targum","sp","extrabiblical","syriac",
            "TLHdig-TF","pseudepigrapha","aleppo","quran","nena_tf","Nestle1904GBI","tischendorf_tf"}
 SERVICE = {"type":"string","enum":list(ALLOW)}
 STRING = {"type":"string"}
@@ -28,10 +31,6 @@ def tool(name, desc, fields, required=()):
                 required=list(required),additionalProperties=False))
 
 PRIVATE = [
-    tool("similar_passages","Rank Gothic verses by lexical, latent or hybrid similarity.",
-         {"book":STRING,"chapter":{"type":"integer","minimum":1},"verse":{"type":"integer","minimum":1},
-          "corpus":{"type":"string","enum":["gothic"]},"limit":{"type":"integer","minimum":1,"maximum":25},
-          "mode":{"type":"string","enum":["hybrid","lexical","latent"]}},["book","chapter","verse"]),
     tool("agora_tools","List services or supply service and optional tool to get its native schema.",
          {"service":SERVICE,"tool":STRING}),
     tool("agora_call","Run an allowed native Agora tool using its original arguments.",
@@ -85,22 +84,50 @@ async def plugin_root():
             (root/".ready").touch()
     return root/"plugins"
 
+def cloud_catalog(plugin, directory):
+    """Extend the release catalog for this process without modifying the checkout."""
+    resources = Path(directory) / "resources"
+    shutil.copytree(plugin / "resources", resources)
+    gothic = source("gothic")
+    entry = {
+        "id": "gothic", "name": "UD Gothic-PROIEL (Gothic-TF)",
+        "plugin": "context-fabric", "provider": "context-fabric", "kind": "corpus",
+        "languages": ["gothic"], "disciplines": ["digital-philology"],
+        "description": "Gothic New Testament, UD Gothic-PROIEL. Noncommercial research.",
+        "upstream": {"repository": SPECS["gothic"][0], "ref": gothic["revision"],
+                     "tf_path": gothic["path"]},
+        "acquisition": {"strategy": "repository", "lazy": True},
+        "licenses": {"data": gothic["license"], "redistribution": "restricted"},
+        "verification": {"status": "community"},
+    }
+    # JSON objects are YAML flow mappings. Append to the existing resources list.
+    with (resources / "catalog.yaml").open("a", encoding="utf-8") as catalog:
+        catalog.write("\n- " + json.dumps(entry) + "\n")
+
+
 @asynccontextmanager
 async def connect(service):
-    if service=="sefaria":
-        async with sse_client("https://mcp.sefaria.org/sse",timeout=30) as streams:
-            yield streams
+    if service in ("sefaria", "sefaria-developers"):
+        url = ("https://chat.sefaria.org/mcp" if service == "sefaria"
+               else "https://developers.sefaria.org/mcp")
+        async with streamablehttp_client(url, timeout=30) as (read, write, _):
+            yield read, write
         return
     root = await plugin_root()
-    if service in ("context","sedra"):
-        path = str(root/("context-fabric" if service=="context" else "sedra"))
-        args = ["run","--locked","--project",path]
-        if service=="context":
-            args += ["--python","3.13","agora-context-fabric-mcp","--plugin-root",path]
+    if service == "context":
+        plugin = root / "context-fabric"
+        with tempfile.TemporaryDirectory(prefix="agora-catalog-") as directory:
+            cloud_catalog(plugin, directory)
+            args = ["run", "--locked", "--project", str(plugin), "--python", "3.13",
+                    "agora-context-fabric-mcp", "--plugin-root", directory]
             if os.environ.get("AGORA_DATA_ROOT"):
                 args += ["--cache-dir", str(Path(os.environ["AGORA_DATA_ROOT"]) / "context-fabric")]
-        else:
-            args += ["agora-sedra-mcp"]
+            params = StdioServerParameters(command="uv", args=args, env=clean_env())
+            async with stdio_client(params) as streams:
+                yield streams
+        return
+    if service == "sedra":
+        args = ["run", "--locked", "--project", str(root / "sedra"), "agora-sedra-mcp"]
         cmd = "uv"
     else:
         cmd = "uvx"
@@ -146,10 +173,6 @@ async def provider(service, name, args):
     return await future
 
 async def execute(name, a, cal, cal_tools):
-    if name == "similar_passages":
-        from app import similar_passages
-        async with locks.setdefault("similarity", asyncio.Lock()):
-            return response(json.loads(await asyncio.to_thread(similar_passages, **a)))
     if name.startswith("tf_"):
         if name=="tf_features" and "corpus" not in a:
             return response({"corpora":[source(k) for k in SPECS]})
@@ -161,7 +184,7 @@ async def execute(name, a, cal, cal_tools):
         return response(data, "error" in data)
     service, target, args = a.get("service"),a.get("tool"),a.get("arguments",{})
     if name=="agora_tools" and not service:
-        return response({"services":{k:len(v) for k,v in ALLOW.items()},
+        return response({"agora_version": VERSION, "agora_revision": REV, "services":{k:len(v) for k,v in ALLOW.items()},
                          "context_loadable":sorted(CONTEXT),"native_tf":list(SPECS),
                          "notes":"Context-Fabric load allowlist, not a guarantee of available RAM. TLHdig-TF is experimental. Use tf_search for BHSA."})
     if service not in ALLOW or (target and target not in ALLOW[service]):
