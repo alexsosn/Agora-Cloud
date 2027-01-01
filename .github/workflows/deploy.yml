@@ -70,24 +70,25 @@ jobs:
               commit_message="Deploy Agora Cloud from GitHub",
           )
           PY
-      - name: Verify live MCP endpoint
+      - name: Verify deployed Agora revision
         run: |
           python - <<'PY'
-          import os, time, urllib.request, json
+          import os, time, urllib.request, json, re
           base = os.environ["SPACE_URL"]
+          from pathlib import Path
+          revision = re.search(r'^REV = "([0-9a-f]{40})"', Path("research.py").read_text(), re.M)[1]
           for attempt in range(30):
               try:
-                  with urllib.request.urlopen(base + "/gradio_api/mcp/schema", timeout=15) as response:
+                  with urllib.request.urlopen(base + "/agora/version", timeout=15) as response:
                       data = json.load(response)
-                  raw = json.dumps(data)
-                  assert "morphological_search" in raw and "lemma_collocations" in raw and "similar_passages" in raw
-                  print("Live MCP schema exposes new research tools")
+                  assert data["agora_revision"] == revision
+                  print("Live Agora revision verified", revision)
                   break
               except Exception as exc:
                   print(type(exc).__name__, str(exc)[:200], flush=True)
                   time.sleep(20)
           else:
-              raise SystemExit("Live MCP schema verification failed")
+              raise SystemExit("Live Agora version verification failed")
           PY
       - name: Verify live CAL MCP discovery
         run: |
@@ -102,7 +103,7 @@ jobs:
                       async with ClientSession(read, write) as session:
                           await session.initialize()
                           names = {t.name for t in (await session.list_tools()).tools}
-                          assert names == {"cal_lexicon_lookup"}, names
-                          print("Public CAL discovery verified")
+                          assert not names, names
+                          print("Anonymous MCP discovery exposes no tools")
           asyncio.run(main())
           PY

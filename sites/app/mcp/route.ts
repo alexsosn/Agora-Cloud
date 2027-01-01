@@ -24,7 +24,7 @@ export async function handle(req: Request, hostname?: string, key?: string) {
   id = m.id
   const p = m.params || {},
     capabilities = { tools: {} },
-    serverInfo = { name: 'Agora Cloud', version: '1.0.0' }
+    serverInfo = { name: 'Agora Cloud', version: '1.2.0' }
   switch (m.method) {
     case 'server/discover':
       return reply({ supportedVersions: versions, capabilities, serverInfo })
@@ -57,7 +57,7 @@ export async function handle(req: Request, hostname?: string, key?: string) {
     return err(-32602, 'Supply a filter and pair feature with value.')
   try {
     if (!hostname) throw Error('Missing AGORA_SPACE_HOST')
-    const data = await query(c.tool.name, a, Object.keys(c.schema.shape), hostname, key)
+    const data = await query(c.tool.name, a, hostname, key)
     if (data.content && Array.isArray(data.content)) return reply(data)
     return reply({
       content: [{ type: 'text', text: JSON.stringify(data) }],

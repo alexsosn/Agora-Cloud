@@ -11,12 +11,13 @@ from contextlib import asynccontextmanager
 
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
-from mcp.client.sse import sse_client
+from mcp.client.streamable_http import streamablehttp_client
 from mcp.types import CallToolResult, TextContent, Tool
 from tf_query import SPECS, source
 
 ROOT = Path(__file__).resolve().parent
-REV = "21ad11614237c98a5e32b8c18086c29d402decd2"
+VERSION = "1.2.0"
+REV = "efb442d7df4ef7edca5e830cf604a370af33b211"
 ALLOW = json.loads((ROOT / "agora/tools.json").read_text())
 CONTEXT = {"bhsa","cuc","peshitta","dss","targum","sp","extrabiblical","syriac",
            "TLHdig-TF","pseudepigrapha","aleppo","quran","nena_tf","Nestle1904GBI","tischendorf_tf"}
@@ -27,7 +28,31 @@ def tool(name, desc, fields, required=()):
     return Tool(name=name,description=desc,inputSchema=dict(type="object",properties=fields,
                 required=list(required),additionalProperties=False))
 
+# Keep Gothic tools behind the same signed MCP boundary as native TF.
+_GOTHIC = {"type": "string", "enum": ["gothic"]}
+_INDEX = {"type": "integer", "minimum": 1, "maximum": 9999}
+_PAGE = {"limit": {"type": "integer", "minimum": 1, "maximum": 100},
+         "offset": {"type": "integer", "minimum": 0, "maximum": 10000000}}
+GOTHIC = {
+    "list_corpora": tool("list_corpora", "List native corpora.", {}),
+    "describe_features": tool("describe_features", "Inspect Gothic features.", {"corpus": _GOTHIC}),
+    "get_passage": tool("get_passage", "Retrieve a Gothic verse.",
+        {"book": STRING, "chapter": _INDEX, "verse": _INDEX, "corpus": _GOTHIC},
+        ["book", "chapter", "verse"]),
+    "search_lemma": tool("search_lemma", "Search Gothic lemmas.",
+        {"lemma": STRING, "corpus": _GOTHIC, **_PAGE}, ["lemma"]),
+    "lemma_frequency": tool("lemma_frequency", "Count Gothic lemmas.",
+        {"lemma": STRING, "corpus": _GOTHIC}, ["lemma"]),
+    "lemma_collocations": tool("lemma_collocations", "Find neighboring lemmas.",
+        {"lemma": STRING, "corpus": _GOTHIC, "limit": _PAGE["limit"],
+         "window": {"type": "integer", "minimum": 1, "maximum": 10}}, ["lemma"]),
+    "morphological_search": tool("morphological_search", "Search Gothic morphology.",
+        {"lemma": STRING, "word": STRING, "upos": STRING, "feature": STRING,
+         "value": STRING, "corpus": _GOTHIC, **_PAGE}),
+}
+
 PRIVATE = [
+    *GOTHIC.values(),
     tool("similar_passages","Rank Gothic verses by lexical, latent or hybrid similarity.",
          {"book":STRING,"chapter":{"type":"integer","minimum":1},"verse":{"type":"integer","minimum":1},
           "corpus":{"type":"string","enum":["gothic"]},"limit":{"type":"integer","minimum":1,"maximum":25},
@@ -87,9 +112,11 @@ async def plugin_root():
 
 @asynccontextmanager
 async def connect(service):
-    if service=="sefaria":
-        async with sse_client("https://mcp.sefaria.org/sse",timeout=30) as streams:
-            yield streams
+    if service in ("sefaria", "sefaria-developers"):
+        url = ("https://chat.sefaria.org/mcp" if service == "sefaria"
+               else "https://developers.sefaria.org/mcp")
+        async with streamablehttp_client(url, timeout=30) as (read, write, _):
+            yield read, write
         return
     root = await plugin_root()
     if service in ("context","sedra"):
@@ -146,6 +173,15 @@ async def provider(service, name, args):
     return await future
 
 async def execute(name, a, cal, cal_tools):
+    if name in GOTHIC:
+        import app
+        if name == "list_corpora":
+            datasets = {k: source(k) for k in SPECS}
+            datasets["gothic"] = {**app.corpora()["gothic"], **datasets["gothic"]}
+            return response(datasets)
+        async with locks.setdefault("gothic", asyncio.Lock()):
+            raw = await asyncio.to_thread(getattr(app, name), **a)
+        return response(json.loads(raw))
     if name == "similar_passages":
         from app import similar_passages
         async with locks.setdefault("similarity", asyncio.Lock()):
@@ -161,7 +197,7 @@ async def execute(name, a, cal, cal_tools):
         return response(data, "error" in data)
     service, target, args = a.get("service"),a.get("tool"),a.get("arguments",{})
     if name=="agora_tools" and not service:
-        return response({"services":{k:len(v) for k,v in ALLOW.items()},
+        return response({"agora_version": VERSION, "agora_revision": REV, "services":{k:len(v) for k,v in ALLOW.items()},
                          "context_loadable":sorted(CONTEXT),"native_tf":list(SPECS),
                          "notes":"Context-Fabric load allowlist, not a guarantee of available RAM. TLHdig-TF is experimental. Use tf_search for BHSA."})
     if service not in ALLOW or (target and target not in ALLOW[service]):

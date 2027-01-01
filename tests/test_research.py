@@ -13,7 +13,7 @@ def test_private_boundary(monkeypatch):
     assert "AGORA_ACCESS_TOKEN" not in r.clean_env()
     monkeypatch.setattr(b,"_tools",[SimpleNamespace(name=n) for n in b.ALLOW | b.KEYED])
     async def check():
-        assert [x.name for x in await b.list_tools()]==["cal_lexicon_lookup"]
+        assert await b.list_tools() == []
         for n in r.NAMES | b.KEYED:
             assert (await b.call_tool(n,{})).isError
         token=b.authorized.set(True)
@@ -45,3 +45,19 @@ def test_signature(monkeypatch):
     assert b.verify_signature(token)
     assert not b.verify_signature(token)
     assert not b.verify_signature(sign(int(time.time())-120))
+
+
+def test_release_directory_and_sefaria_boundary():
+    async def check():
+        info = (await r.execute("agora_tools", {}, None, [])).structuredContent
+        assert info["agora_version"] == "1.2.0"
+        assert info["agora_revision"] == "efb442d7df4ef7edca5e830cf604a370af33b211"
+        assert set(r.ALLOW["sefaria-developers"]) == {
+            "search", "fetch", "list-endpoints", "get-endpoint", "search-endpoints"
+        }
+        assert "specific_keyword_search" in r.ALLOW["sefaria"]
+        assert "text_search" not in r.ALLOW["sefaria"]
+        for name in ("execute-request", "agora_auth_setup", "sefaria_read_text"):
+            result = await r.execute("agora_call", {"service":"sefaria-developers","tool":name}, None, [])
+            assert result.isError
+    asyncio.run(check())

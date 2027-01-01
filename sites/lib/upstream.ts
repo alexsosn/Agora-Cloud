@@ -3,16 +3,6 @@ function spaceOrigin(hostname: string) {
     throw Error('Invalid AGORA_SPACE_HOST')
   return 'https://' + hostname
 }
-const native = new Set([
-  'tf_search',
-  'tf_features',
-  'agora_tools',
-  'agora_call',
-  'cal_lexicon_lookup',
-  'cal_token_analysis_api',
-  'cal_kwic_api',
-  'cal_colloc_api',
-])
 async function authorization(key: string, hostname: string) {
   const prefix = 'agora-v1.' + Math.floor(Date.now() / 1000) + '.' + crypto.randomUUID()
   const privateKey = await crypto.subtle.importKey(
@@ -106,7 +96,7 @@ export async function streamable(
     {
       protocolVersion: '2025-11-25',
       capabilities: {},
-      clientInfo: { name: 'Agora Cloud', version: '1.0' },
+      clientInfo: { name: 'Agora Cloud', version: '1.2.0' },
     },
     1,
   )
@@ -119,46 +109,29 @@ export async function streamable(
 export async function query(
   name: string,
   args: Record<string, unknown>,
-  order: string[],
   hostname: string,
   key?: string,
 ) {
-  const host = spaceOrigin(hostname)
-  const signal = AbortSignal.timeout(55000)
-  if (native.has(name)) {
-    if (!key && name !== 'cal_lexicon_lookup') throw Error('Gateway credential unavailable')
-    const result = await streamable(hostname, name, args, signal, key)
-    if (!result.structuredContent && !result.isError) {
-      const text = result.content?.[0]?.text
-      try {
-        result.structuredContent = JSON.parse(text)
-      } catch {
-        result.structuredContent = { text }
-      }
+  if (!key) throw Error('Gateway credential unavailable')
+  const result = await streamable(hostname, name, args, AbortSignal.timeout(55000), key)
+  if (result.isError) return result
+  if (!result.structuredContent) {
+    const text = result.content?.[0]?.text
+    try {
+      result.structuredContent = JSON.parse(text)
+    } catch {
+      result.structuredContent = { text }
     }
-    if (name === 'agora_tools' && result.structuredContent?.services && !result.isError) {
-      result.structuredContent.space_host = hostname
-      result.content = [{ type: 'text', text: JSON.stringify(result.structuredContent) }]
-    }
-    return result
   }
-  const url = host + '/gradio_api/call/' + name
-  const { event_id } = (await (
-    await send(url, signal, { data: order.map((k) => args[k]) })
-  ).json()) as any
-  if (!/^[a-f0-9-]{16,64}$/i.test(event_id)) throw Error('Invalid event')
-  const raw = await event(await send(url + '/' + event_id, signal))
-  const result = typeof raw === 'string' ? JSON.parse(raw) : raw
-  if (name === 'list_corpora') {
-    if (!result.gothic) throw Error('Missing metadata')
-    if (!key) return { gothic: result.gothic }
-    const meta = await streamable(hostname, 'tf_features', {}, signal, key)
-    const entries = meta.structuredContent?.corpora
-    if (!Array.isArray(entries)) throw Error('Missing private TF registry')
-    const datasets = Object.fromEntries(entries.map((c: any) => [c.corpus, c]))
-    return { ...datasets, gothic: { ...result.gothic, ...datasets.gothic } }
+  const data = result.structuredContent
+  if (name === 'agora_tools' && data?.services) {
+    data.space_host = hostname
+    result.content = [{ type: 'text', text: JSON.stringify(data) }]
   }
-  if (result?.source?.corpus !== 'gothic' || !result.source.revision)
+  if (name === 'list_corpora' && !data?.gothic) throw Error('Missing metadata')
+  if (['get_passage','describe_features','similar_passages','search_lemma','lemma_frequency',
+       'morphological_search','lemma_collocations'].includes(name) && data?.status !== 'pending' &&
+      (data?.source?.corpus !== 'gothic' || !data.source.revision))
     throw Error('Missing provenance')
   return result
 }

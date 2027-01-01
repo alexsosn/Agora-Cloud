@@ -2,14 +2,14 @@ import assert from 'node:assert/strict'
 import { handle as POST } from './app/mcp/route.ts'
 import { streamable } from './lib/upstream.ts'
 const host = 'reader-edition.hf.space'
-async function rpc(method, params = {}) {
+async function rpc(method, params = {}, signingKey) {
   return (
     await POST(
       new Request('https://localhost/mcp', {
         method: 'POST',
         body: JSON.stringify({ id: 1, jsonrpc: '2.0', method, params }),
       }),
-      host,
+      host, signingKey,
     )
   ).json()
 }
@@ -24,22 +24,7 @@ for (const [name, args] of [
   ['morphological_search', {}],
 ])
   assert.equal((await call(name, args)).error.code, -32602)
-let payload = { source: { corpus: 'gothic', revision: 'test' }, tokens: [] }
-globalThis.fetch = async (url, options) => {
-  assert.ok(url.startsWith('https://reader-edition.hf.space/gradio_api/call/get_passage'))
-  if (options.body) {
-    assert.deepEqual(JSON.parse(options.body).data, ['JOHN', 16, 27, 'gothic'])
-    return Response.json({ event_id: 'a'.repeat(32) })
-  }
-  return new Response(
-    'event: heartbeat\ndata: null\n\nevent: complete\ndata: ' +
-      JSON.stringify([JSON.stringify(payload)]) +
-      '\n\n',
-  )
-}
 const passage = () => call('get_passage', { book: 'JOHN', chapter: 16, verse: 27 })
-assert.deepEqual((await passage()).result.structuredContent, payload)
-payload = {}
 assert.ok((await passage()).result.isError)
 globalThis.fetch = async (url, o) => {
   const { id } = JSON.parse(o.body)
@@ -59,21 +44,6 @@ console.log('Gateway checks passed')
 const ref = { book: 'MARK', chapter: 1, verse: 3 }
 assert.ok((await call('similar_passages', { ...ref, mode: 'unknown' })).error)
 assert.ok((await call('similar_passages', { ...ref, limit: 26 })).error)
-globalThis.fetch = async (url, options) => {
-  assert.ok(url.includes('/call/similar_passages'))
-  if (options.body) {
-    assert.deepEqual(JSON.parse(options.body).data, ['MARK', 1, 3, 'gothic', 10, 'hybrid'])
-    return Response.json({ event_id: 'b'.repeat(32) })
-  }
-  return new Response(
-    'event: complete\ndata: ' +
-      JSON.stringify([
-        JSON.stringify({ source: { corpus: 'gothic', revision: 'test' }, hits: [] }),
-      ]) +
-      '\n\n',
-  )
-}
-assert.deepEqual((await call('similar_passages', ref)).result.structuredContent.hits, [])
 assert.equal((await call('tf_search', { corpus: 'unknown', template: 'word' })).error.code, -32602)
 assert.equal((await call('agora_call', { service: 'custom', tool: 'install' })).error.code, -32602)
 assert.equal((await call('cal_lexicon_lookup', {})).error.code, -32602)
@@ -82,6 +52,7 @@ const { generateKeyPairSync, verify } = await import('node:crypto')
 const { privateKey, publicKey } = generateKeyPairSync('ed25519')
 const key = privateKey.export({ format: 'der', type: 'pkcs8' }).toString('base64')
 const nonces = new Set()
+let payload = { services: {cal:41} }
 globalThis.fetch = async (url, o) => {
   assert.equal(url, 'https://reader-edition.hf.space/agora/cal/mcp/')
   const token = o.headers.Authorization.slice(7)
@@ -102,7 +73,7 @@ globalThis.fetch = async (url, o) => {
   if (!id) return new Response(null, { status: 202 })
   return Response.json({
     id,
-    result: { content: [], structuredContent: { services: { cal: 41 } } },
+    result: { content: [], structuredContent: payload },
   })
 }
 const { handle } = await import('./app/mcp/route.ts')
@@ -123,6 +94,15 @@ const summary = (await res.json()).result.structuredContent
 assert.equal(summary.services.cal, 41)
 assert.equal(summary.space_host, host)
 assert.equal(nonces.size, 3)
+const signed = (name, args) => rpc('tools/call', {name,arguments:args},key)
+for (const name of ['get_passage','similar_passages']) {
+  payload = {source:{corpus:'gothic',revision:'test'},hits:[]}
+  assert.deepEqual((await signed(name,ref)).result.structuredContent,payload)
+  payload = {}
+  assert.ok((await signed(name,ref)).result.isError)
+}
+payload = {tools:['search-endpoints']}
+assert.deepEqual((await signed('agora_tools',{service:'sefaria-developers'})).result.structuredContent,payload)
 console.log('Signed requests and private tool validation passed')
 
 let sent = 0

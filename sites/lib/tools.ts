@@ -5,7 +5,7 @@ const corpus = z.literal('gothic').default('gothic'),
   index = z.number().int().positive().max(9999),
   limit = z.number().int().min(1).max(100).default(30),
   offset = z.number().int().min(0).max(10000000).default(0)
-const service = z.enum(['cal', 'sedra', 'simtho', 'perseus', 'ontotf', 'context', 'sefaria'])
+const service = z.enum(['cal', 'sedra', 'simtho', 'perseus', 'ontotf', 'context', 'sefaria', 'sefaria-developers'])
 const tfCorpus = z.enum([
   'cuc',
   'bhsa',

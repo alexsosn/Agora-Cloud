@@ -4,7 +4,7 @@
 
 You can run corpus searches in ChatGPT using your own Hugging Face account. You need a browser, a Hugging Face account and permission to publish a private ChatGPT Site with a plugin. No local Python installation, GitHub fork or CAL key is needed for the first search.
 
-Your ChatGPT plugin calls your private Site. The Site sends Gothic requests to **your Space** over Gradio and signs requests to its MCP bridge for Text-Fabric, CAL and the other Agora services. Your copy has its own queue and caches. Queries may reach external providers, which still enforce their own limits and terms.
+Your ChatGPT plugin calls your private Site. The Site signs requests to the MCP bridge on **your Space** for Gothic, Text-Fabric, CAL and the other Agora services. Your copy has its own queue and caches. Queries may reach external providers, which still enforce their own limits and terms.
 
 ## 1. Check eligibility before creating anything
 
@@ -12,7 +12,7 @@ Your ChatGPT plugin calls your private Site. The Site sends Gothic requests to *
 * **CPU Basic** has no hourly hardware charge. Creating or duplicating a regular compute Space can still require PRO, Team or Enterprise. A static Space cannot run this Python server. See [Spaces overview](https://huggingface.co/docs/hub/spaces-overview). No paid GPU, persistent storage or inference credits are required by this guide.
 * In ChatGPT, check that you can [create a Site](https://help.openai.com/en/articles/20001339-creating-and-using-chatgpt-sites) and [host a plugin](https://help.openai.com/en/articles/20001547-hosting-a-plugin-with-chatgpt-sites). Managed workspaces may restrict either operation.
 
-**Access model.** Use a **public HF Space** and an **owner-only ChatGPT Site**. The Space's Gradio tools and CAL dictionary lookup are public. Anyone with the URL can use those routes and consume resources. The Site's signing key protects the additional MCP operations. A private HF Space would require separate HF authentication, which this template does not implement. Keep the Site private even if you have no CAL key.
+**Access model.** Use a **public HF Space** and an **owner-only ChatGPT Site**. The Space publishes its landing page and Agora version. All research and dictionary calls require a signed request from the Site. A private HF Space would also require separate HF authentication, which this template does not implement.
 
 ## 2. Create the Space
 
@@ -38,7 +38,7 @@ The [MIT license](../LICENSE) covers the code. Retain the copyright and license 
 
 Wait for **Running**. Open the running app in a separate tab and copy the default **hostname**. For example, from `https://reader-my-agora.hf.space/` copy only `reader-my-agora.hf.space`. Use the actual host shown by HF. The Hub page under `huggingface.co/spaces/…` is a different address.
 
-Open `https://YOUR-HOST/gradio_api/mcp/schema` with that hostname. Look for `get_passage` and `similar_passages`. This checks the public app. You will test the signed route in step 5.
+Open `https://YOUR-HOST/agora/version` and check agora_version and agora_revision. You will test signed tools in step 5.
 
 ## 3. Create a private ChatGPT Site
 
@@ -90,8 +90,8 @@ As the owner, install the plugin from the card after publishing. If needed, use 
 
 | Try this in chat | What to check |
 | --- | --- |
-| Use My Agora to call `agora_tools` with no arguments. Show `space_host` and `services` verbatim. | **Your exact hostname** and seven services. This exercises signed MCP. Stop if the host differs. |
-| Call `get_passage` for JOHN 16:27 in gothic. Give the first token and source revision. | The Gradio route returns `found=true`, first token `ak` and a revision. |
+| Use My Agora to call `agora_tools` with no arguments. Show `space_host` and `services` verbatim. | **Your exact hostname** and eight services. This exercises signed MCP. Stop if the host differs. |
+| Call `get_passage` for JOHN 16:27 in gothic. Give the first token and source revision. | The signed MCP route returns `found=true`, first token `ak` and a revision. |
 | Call `tf_search` with corpus `cuc`, template `word g_cons=bʿl`, features `["g_cons"]`, limit 1. | The pinned CUC revision gives `bʿl` at KTU 1.4 VIII 33. A page of hits is not a total count. |
 | Call `cal_lexicon_lookup` with query `br` and lemma_key `br N`. | Look for “son” and cite the Comprehensive Aramaic Lexicon. No personal API key is needed. |
 

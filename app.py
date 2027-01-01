@@ -100,6 +100,11 @@ def create_app():
             yield
 
     app = FastAPI(lifespan=lifespan)
+    @app.get("/agora/version")
+    async def version():
+        from research import VERSION, REV
+        return {"agora_version": VERSION, "agora_revision": REV}
+
     app.mount("/agora/cal/mcp", endpoint)
     os.environ["GRADIO_MCP_SERVER"] = "false"
     demo.queue(default_concurrency_limit=1)
