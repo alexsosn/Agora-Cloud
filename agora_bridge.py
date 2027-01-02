@@ -22,10 +22,13 @@ from mcp.types import CallToolResult, TextContent
 
 ROOT = Path(__file__).resolve().parent
 ALLOW = frozenset({"cal_lexicon_lookup"})
-KEYED = frozenset({"cal_token_analysis_api", "cal_kwic_api", "cal_colloc_api"})
+KEYED = frozenset({
+    "cal_token_analysis_api", "cal_kwic_api", "cal_colloc_api",
+    "cal_line_analysis_api", "cal_greek_text_api", "cal_compare_api",
+})
 COMMAND = "uvx"
 ARGS = ["--constraint", str(ROOT / "agora/cal-constraints.txt"),
-        "--from", "cal-mcp==0.7.1", "cal-mcp"]
+        "--from", "cal-mcp==0.10.0", "cal-mcp"]
 authorized = contextvars.ContextVar("authorized", default=False)
 _session = None
 _tools = []

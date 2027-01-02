@@ -20,3 +20,18 @@ def test_key_requires_independent_gateway_token(monkeypatch):
     tools = [SimpleNamespace(name=n) for n in ["cal_lexicon_lookup", "cal_kwic_api"]]
     assert len(permitted(tools)) == 1
     assert len(permitted(tools, True)) == 2
+
+
+def test_cal_release_and_key_boundary(monkeypatch):
+    import asyncio
+    import agora_bridge as bridge
+    from research import ALLOW as catalog
+    assert bridge.ARGS[-2] == (bridge.ROOT / "agora/cal-constraints.txt").read_text().strip()
+    assert len(set(catalog["cal"])) == 46
+    assert {"cal_jla", "cal_bibliography_tags"} <= set(catalog["cal"])
+    assert {"cal_compare_api", "cal_greek_text_api", "cal_line_analysis_api"} <= bridge.KEYED
+    assert bridge.KEYED == {n for n in catalog["cal"] if n.endswith("_api")}
+    monkeypatch.delenv("CAL_API_KEY", raising=False)
+    for name in bridge.KEYED:
+        result = asyncio.run(bridge.cal_call(name, {}))
+        assert result.isError and "CAL_API_KEY missing" in result.content[0].text
