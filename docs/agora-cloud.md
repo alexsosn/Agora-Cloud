@@ -63,7 +63,7 @@ Never print, log, commit or send the private key to the browser or HF.
 Give me only the PUBLIC key as standard base64 of the raw 32 bytes
 for AGORA_SITE_PUBLIC_KEY. No PEM headers or SPKI wrapper.
 Run node gateway.test.mjs with Node 24, type-check and build. Publish
-privately for me only. Confirm the hostname and eight tools. Do not use any
+privately for me only. Confirm the hostname and eleven tools. Do not use any
 other Space, shared gateway, external MCP connection or placeholder results.
 If private publishing or secret storage is unavailable, stop and tell me.
 ```
@@ -94,7 +94,9 @@ As the owner, install the plugin from the card after publishing. If needed, use 
 | Call `tf_search` with corpus `cuc`, template `word g_cons=bʿl`, features `["g_cons"]`, limit 1. | The pinned CUC revision gives `bʿl` at KTU 1.4 VIII 33. A page of hits is not a total count. |
 | Call `cal_lexicon_lookup` with query `br` and lemma_key `br N`. | Look for “son” and cite the Comprehensive Aramaic Lexicon. No personal API key is needed. |
 
-The template advertises eight tools, including two for exploring and calling the [Agora](https://github.com/alexsosn/Agora) catalog. A catalog entry does not guarantee that its provider is online. Only `cal_token_analysis_api`, `cal_kwic_api` and `cal_colloc_api` require your CAL key. The public bridge at `/agora/cal/mcp/` lists no tools without authentication. ChatGPT uses the **Site's** `/mcp` route.
+With CAL-MCP 0.10.0, ask “Compare Genesis 22:1–3 in Neofiti and Onqelos.” The signed Site can call `cal_compare_api` with `{"witness1":"540011","witness2":"51001","passages":"2201-2203"}`. Check the readings before interpreting a proposed match. One comparison costs one API unit. Use `agora_tools` with `service="cal"` for the full list of 46 tools, including `cal_jla` and `cal_bibliography_tags`. For concordances and collocations, replace the old `include_variants` option with `include_xrefs` for lexicon cross-references.
+
+The template advertises eleven tools, including two for exploring and calling the [Agora](https://github.com/alexsosn/Agora) catalog. A catalog entry does not guarantee that its provider is online. Only `cal_token_analysis_api`, `cal_kwic_api`, `cal_colloc_api`, `cal_compare_api`, `cal_line_analysis_api` and `cal_greek_text_api` require your CAL key. The public bridge at `/agora/cal/mcp/` lists no tools without authentication. ChatGPT uses the **Site's** `/mcp` route.
 
 ## Troubleshooting and updates
 

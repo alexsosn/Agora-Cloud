@@ -13,7 +13,7 @@ Search Text-Fabric corpora, look up Aramaic words in the Comprehensive Aramaic L
 
 The guide covers free ZeroGPU eligibility, duplicating the Gradio Space or uploading from GitHub, creating an owner-only ChatGPT Site and checking which Space handled a query. Use your own Space for personal research. The public Gradio landing page contains documentation only. All research and dictionary calls require gateway authorization.
 
-The [Sites template](https://github.com/alexsosn/Agora-Cloud/tree/main/sites) uses the signed gateway for all eight tools. The server pins [Agora 1.3.0](https://github.com/alexsosn/Agora/releases/tag/v1.3.0) at [89f566e](https://github.com/alexsosn/Agora/commit/89f566e7aaeee1fe72eadad4b9870f193e53032b). The desktop catalog lists 22 plugins. UgaritOCR runs locally and is outside the cloud bridge. Use agora_tools to check the revision. Sefaria Texts and five public Sefaria Developers documentation tools are available. Personal keys, local browser setup, arbitrary API requests and URL-based manuscript image downloads are excluded from the cloud bridge.
+The [Sites template](https://github.com/alexsosn/Agora-Cloud/tree/main/sites) uses the signed gateway for all eleven tools. The server pins [Agora 1.3.0](https://github.com/alexsosn/Agora/releases/tag/v1.3.0) at [89f566e](https://github.com/alexsosn/Agora/commit/89f566e7aaeee1fe72eadad4b9870f193e53032b). The desktop catalog lists 22 plugins. UgaritOCR runs locally and is outside the cloud bridge. Use agora_tools to check the revision. Sefaria Texts and five public Sefaria Developers documentation tools are available. Personal keys, local browser setup, arbitrary API requests and URL-based manuscript image downloads are excluded from the cloud bridge.
 
 ## Finding services
 
@@ -41,7 +41,7 @@ The Streamable HTTP endpoint at /agora/cal/mcp/ requires authorization for every
 The owner-only Site authenticates by signing short-lived, single-use credentials with Ed25519.
 The reference Space pins its own public key. Personal Spaces read `AGORA_SITE_PUBLIC_KEY` and use the default HF hostname to verify signatures. The private key stays in Sites secrets.
 A separate AGORA_ACCESS_TOKEN environment variable is supported for local deployments.
-Keep CAL_API_KEY only in Space secrets. Missing keys disable the three CAL API operations.
+Keep CAL_API_KEY only in Space secrets. Without it the six keyed CAL operations are disabled. The bridge launches CAL-MCP 0.10.0 separately from the Agora 1.3.0 catalog. All 46 CAL tools are listed through `agora_tools` with `service="cal"`. The signed gateway also exposes line analysis, Greek Bible readings and passage comparison directly. Use `include_xrefs` for concordance and collocation searches.
 
 * tf_features lists pinned repositories and inspects native features. tf_search executes
   Text-Fabric templates in a bounded subprocess, e.g. corpus=cuc, template="word g_cons=bʿl".

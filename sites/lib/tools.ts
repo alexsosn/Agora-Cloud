@@ -15,7 +15,7 @@ const scope = {
   dialect_id: term.nullable().optional(),
   text_ids: z.array(term).nullable().optional(),
   count_only: z.boolean().default(false),
-  include_variants: z.boolean().default(true),
+  include_xrefs: z.boolean().default(true),
   page: z.number().int().positive().default(1),
 }
 export const registry = [
@@ -65,6 +65,24 @@ export const registry = [
       any_order: z.boolean().default(true),
       ...scope,
     },
+  ],
+  [
+    'cal_line_analysis_api',
+    'CAL line analysis',
+    'Analyse one line by its exact CAL coordinate. Costs one CAL unit per word.',
+    { coordinate: term },
+  ],
+  [
+    'cal_greek_text_api',
+    'Greek Bible and Peshitta',
+    'Read a chapter or verse in CAL numbering. Use the CAL book label, for example Psalms.',
+    { book: term, chapter: z.number().int().positive(), verse: z.number().int().positive().nullable().optional(), include_peshitta: z.boolean().default(true) },
+  ],
+  [
+    'cal_compare_api',
+    'Compare CAL passages',
+    'Compare two to four CAL witnesses against the first, morpheme by morpheme. Keep leading zeros. For Genesis 22:1–3 use 540011, 51001 and passages 2201-2203. At most 50 passages per request.',
+    { witness1: term, witness2: term, passages: z.string().min(1).max(2000), witness3: term.nullable().optional(), witness4: term.nullable().optional() },
   ],
   [
     'agora_tools',

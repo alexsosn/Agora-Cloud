@@ -17,7 +17,8 @@ const call = (name, args) => rpc('tools/call', { name, arguments: args })
 assert.ok((await rpc('server/discover')).result.capabilities.tools)
 assert.deepEqual((await rpc('tools/list')).result.tools.map(t => t.name), [
   'tf_search', 'tf_features', 'cal_lexicon_lookup', 'cal_token_analysis_api',
-  'cal_kwic_api', 'cal_colloc_api', 'agora_tools', 'agora_call',
+  'cal_kwic_api', 'cal_colloc_api', 'cal_line_analysis_api', 'cal_greek_text_api',
+  'cal_compare_api', 'agora_tools', 'agora_call',
 ])
 for (const [name, args] of [
   ['cal', {}],
@@ -50,9 +51,12 @@ const { generateKeyPairSync, verify } = await import('node:crypto')
 const { privateKey, publicKey } = generateKeyPairSync('ed25519')
 const key = privateKey.export({ format: 'der', type: 'pkcs8' }).toString('base64')
 const nonces = new Set()
-let payload = { services: {cal:41} }
+let forwarded
+let payload = { services: {cal:46} }
 globalThis.fetch = async (url, o) => {
   assert.equal(url, 'https://reader-edition.hf.space/agora/cal/mcp/')
+  const body = JSON.parse(o.body)
+  if (body.method === 'tools/call') forwarded = body.params
   const token = o.headers.Authorization.slice(7)
   const [v, s, n, signature] = token.split('.')
   assert.equal(v, 'agora-v1')
@@ -89,11 +93,24 @@ const res = await handle(
   key,
 )
 const summary = (await res.json()).result.structuredContent
-assert.equal(summary.services.cal, 41)
+assert.equal(summary.services.cal, 46)
 assert.equal(summary.space_host, host)
 assert.equal(nonces.size, 3)
 const signed = (name, args) => rpc('tools/call', {name,arguments:args},key)
 assert.deepEqual((await signed('agora_tools',{service:'future-service'})).result.structuredContent.services,payload.services)
+const comparison = { witness1: '540011', witness2: '51001', passages: '2201-2203' }
+await signed('cal_compare_api', comparison)
+assert.deepEqual(forwarded, {name: 'cal_compare_api', arguments: comparison})
+assert.equal((await signed('cal_compare_api', {...comparison, check: true})).error.code, -32602)
+for (const [name,args] of [
+  ['cal_kwic_api',{lemma_key:'br N', dialect_id:'6'}],
+  ['cal_colloc_api',{words:[['br N'],['mlk N']], dialect_id:'6'}],
+]) {
+  await signed(name, {...args, include_xrefs:false})
+  assert.equal(forwarded.arguments.include_xrefs,false)
+  assert.ok(!('include_variants' in forwarded.arguments))
+  assert.equal((await signed(name,{...args,include_variants:true})).error.code,-32602)
+}
 payload = {service:'context', tool:'load_corpus'}
 assert.deepEqual((await signed('agora_call',{service:'context',tool:'load_corpus',arguments:{resource_id:'gothic'}})).result.structuredContent,payload)
 payload = {tools:['search-endpoints']}
